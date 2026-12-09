@@ -37,6 +37,15 @@ test.describe('loadEnv', () => {
     expect(env.API_BASE_URL).toBe('https://staging.example.com');
   });
 
+  test('strips trailing slashes so paths can be appended safely', () => {
+    const dir = dirWith({
+      '.env.staging': 'BASE_URL=https://staging.example.com/\nAPI_BASE_URL=https://api.example.com//\n',
+    });
+    const env = loadEnv('staging', dir);
+    expect(env.BASE_URL).toBe('https://staging.example.com');
+    expect(env.API_BASE_URL).toBe('https://api.example.com');
+  });
+
   test('rejects an invalid BASE_URL with a readable message', () => {
     const dir = dirWith({ '.env.ci': 'BASE_URL=not-a-url\n' });
     expect(() => loadEnv('ci', dir)).toThrow(/Invalid test env "ci".*BASE_URL/);

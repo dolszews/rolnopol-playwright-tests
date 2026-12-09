@@ -11,11 +11,14 @@ const booleanFromString = z
   .union([z.boolean(), z.enum(['true', 'false', '1', '0', ''])])
   .transform((v) => v === true || v === 'true' || v === '1');
 
+/** Trailing slashes are stripped so `${BASE_URL}${path}` never produces `//api/...`. */
+const baseUrl = z.url().transform((url) => url.replace(/\/+$/, ''));
+
 const schema = z
   .object({
     TEST_ENV: z.enum(ENV_NAMES),
-    BASE_URL: z.url(),
-    API_BASE_URL: z.url().optional(),
+    BASE_URL: baseUrl,
+    API_BASE_URL: baseUrl.optional(),
     START_APP: booleanFromString.default(false),
     APP_DIR: z.string().min(1).default('../rolnopol'),
     WORKERS: z.coerce.number().int().positive().optional(),
