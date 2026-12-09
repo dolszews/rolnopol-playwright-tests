@@ -38,7 +38,8 @@ const states: FieldsApiState[] = [
     knownBug:
       'Rolnopol v1.128.0: StaffFieldsMain.init() re-renders the field list after a failed load ' +
       '(public/js/pages/staff-fields-main.js:43), replacing the error with "No fields found."',
-    arrange: (api) => api.error(API_ROUTES.fields, 500, 'Database unavailable'),
+    // Only the status matters: the app hides the server's message on 5xx.
+    arrange: (api) => api.error(API_ROUTES.fields, 500),
     // Pins the CURRENT (buggy) behaviour, so every other check (page load, unmocked-call guard) stays strict.
     // Expected once fixed: loadError visible. This assertion then fails, the signal to flip it.
     assert: async (page) => {
