@@ -31,11 +31,23 @@ would be left behind).
 2. **Affected projects:** `api` for `src/api`, `tests/api`, factories; `ui-chromium` for `src/pages`,
    `src/auth`, `tests/ui`; `mocked` for `src/mocks`, `tests/mocked`; all of them for `config/`,
    `playwright.config.ts`, `src/fixtures`, `package.json`. The app must be up (`curl -s localhost:3000`).
-3. **Stability of new or changed tests:** `npx playwright test <specs> --repeat-each=3 --workers=4`.
-   A test that passes once but not three times in parallel is not done. Treat any retry-only pass as a flake.
+3. **Stability of new or changed tests**, always with `--retries=0 --workers=4`:
+   - API and mocked specs: `--repeat-each=3` at least.
+   - UI specs against the real app: `--repeat-each=20` or more. A test that fails 1 run in 20 passes three
+     runs in a row about 85% of the time, so three repeats prove little for a timing race. (That is how
+     the add-field focus race in `FieldsPage` slipped past a 3× run.)
+   - Rolnopol rate-limits per IP (HTTP 429), which breaks long repeat runs and leaks users whose
+     teardown got a 429. For them, start a second, unthrottled instance and point the run at it:
+     `cd ../rolnopol && PORT=3100 NODE_ENV=test node ./api/index.js`, then `BASE_URL=http://localhost:3100`.
+     Stop it afterwards. Do not restart the user's own instance.
+   - On a failure, open the screenshot in `test-results/` before guessing: it usually shows the race.
+     A retry-only pass is a flake, and so is any failure that is not a 429.
 4. **Every PR in a stack must stand alone**, because each one becomes a commit on `main`. Run
    `scripts/stack-gate.sh` (gate + unit at every branch head in a throwaway worktree). PRs that predate
-   the CI workflow have never been checked by CI, so this is their only evidence.
+   the CI workflow have never been checked by CI, so this is their only evidence. The script runs no
+   e2e tests: for heads that change `tests/` or `src/`, also run the affected projects once there.
+   Note any head whose state a later PR fixes (a rule break, a leak): `main` must not stop there,
+   so the merge plan has to go straight past it.
 5. **CI:** `gh pr checks <n>`. Pending is not green; wait or say it is pending.
 6. **Static smells:** `scripts/scan-smells.sh <base>` lists rule breaks in the added lines only
    (committed since `<base>`, uncommitted, and untracked files).
@@ -104,6 +116,10 @@ The reference pattern is `tests/mocked/fields.mocked.spec.ts`. A clean parameter
   URLs in `tests/`. New paths go in `src/config/routes.ts`; new models are `type` aliases.
 - Page objects: readonly locators, intent methods, no assertions except readiness waits, selector
   priority test id → role/label → id.
+- Page-object actions vs. the app's own event handlers: for every click that opens or changes
+  something before typing, read the handler in `../rolnopol/public/js`. An `await` inside it (data
+  lookup, then `focus()` or render) or a listener bound late in `init()` means the page object must wait
+  for the handler's last effect, not just for visibility.
 - Clients never throw on non-2xx.
 - Any status code, message, selector or response shape the change encodes: check it against
   `../rolnopol/api`, `../rolnopol/public/js` or a curl call. The plan was wrong about these before.
