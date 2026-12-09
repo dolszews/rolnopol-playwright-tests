@@ -158,9 +158,13 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 On a failed load (HTTP 500), the fields page shows **"No fields found."** instead of an error.
 `StaffFieldsMain.init()` calls `_renderFieldsPage()` after `_loadFields()` (Rolnopol v1.128.0,
 `public/js/pages/staff-fields-main.js:43`), which overwrites the error message, so a farmer is told they have
-no fields when the data couldn't be loaded. The `error` case keeps the correct expectation and is marked
-`test.fail()` with this explanation. Once the app is fixed, Playwright reports "expected to fail but passed",
-the signal to remove the marker.
+no fields when the data couldn't be loaded. The `error` case **pins the current behaviour** (empty state
+shown, no error message) and carries the defect as an `issue` annotation, which appears in the HTML report.
+Once the app is fixed, this assertion fails, which is the signal to change it to the correct expectation
+(`loadError` visible).
+
+Why not `test.fail()`? It would turn _any_ failure into an expected one, including a page that didn't load
+or the unmocked-call guard firing, so the case would stop guarding anything.
 
 ## Environments
 
