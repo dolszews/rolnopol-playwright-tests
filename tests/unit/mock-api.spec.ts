@@ -71,4 +71,21 @@ test.describe('mockApi', () => {
     await expect(fetchJson(page, '/api/v1/staff')).rejects.toThrow(/Failed to fetch/);
     expect(api.unmockedCalls).toEqual(['GET /api/v1/staff']);
   });
+
+  test('also guards popups and other pages of the same browser context', async ({ page, context }) => {
+    const api = await mockApi(page);
+    await context.route(`${ORIGIN}/popup`, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<html></html>' }),
+    );
+    await openBlankApp(page);
+
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.evaluate((url) => void window.open(url), `${ORIGIN}/popup`),
+    ]);
+    await popup.waitForLoadState();
+
+    await expect(fetchJson(popup, '/api/v1/staff')).rejects.toThrow(/Failed to fetch/);
+    expect(api.unmockedCalls).toEqual(['GET /api/v1/staff']);
+  });
 });

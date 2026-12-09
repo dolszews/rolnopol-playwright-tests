@@ -19,22 +19,24 @@ function envelope<T>(fields: Omit<ApiEnvelope<T>, 'timestamp'>): ApiEnvelope<T> 
 const isApiPath = (url: URL): boolean => url.pathname.startsWith('/api/');
 
 /**
- * Mocks the Rolnopol API for one page. A catch-all route is registered first;
+ * Mocks the Rolnopol API for the page's whole browser context, so popups and other pages opened
+ * from it are covered too. A catch-all route is registered first;
  * Playwright tries routes last-registered-first, so mocks added later win and
  * anything left over is recorded in `unmockedCalls` and aborted, never sent
  * to a real backend.
  */
 export async function mockApi(page: Page): Promise<MockApi> {
+  const context = page.context();
   const unmockedCalls: string[] = [];
 
-  await page.route(isApiPath, async (route: Route) => {
+  await context.route(isApiPath, async (route: Route) => {
     const request = route.request();
     unmockedCalls.push(`${request.method()} ${new URL(request.url()).pathname}`);
     await route.abort('blockedbyclient');
   });
 
   const fulfill = async (path: string, status: number, payload: unknown): Promise<void> => {
-    await page.route(
+    await context.route(
       (url) => url.pathname === path,
       (route) => route.fulfill({ status, json: payload }),
     );
