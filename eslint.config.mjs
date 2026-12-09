@@ -6,7 +6,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['node_modules/', 'playwright-report/', 'test-results/', 'blob-report/', 'all-blob-reports/'],
+    ignores: [
+      '.claude/skills/*/evals/',
+      'node_modules/',
+      'playwright-report/',
+      'test-results/',
+      'blob-report/',
+      'all-blob-reports/',
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
