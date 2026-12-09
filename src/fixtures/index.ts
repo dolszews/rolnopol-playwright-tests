@@ -4,6 +4,8 @@ import { FieldsApi } from '../api/FieldsApi';
 import type { NewUser, User } from '../api/models';
 import { seedUiSession } from '../auth/session';
 import { buildUser } from '../data/factories/user.factory';
+import { mockFieldsPageDefaults } from '../mocks/fieldsPageDefaults';
+import { type MockApi, mockApi } from '../mocks/mockApi';
 import { FieldsPage } from '../pages/FieldsPage';
 import { LoginPage } from '../pages/LoginPage';
 import { ProfilePage } from '../pages/ProfilePage';
@@ -32,6 +34,11 @@ interface Fixtures {
   profilePage: ProfilePage;
   /** Fields page with the browser already logged in as `registeredUser`. */
   fieldsPage: FieldsPage;
+  /**
+   * Fields page with a fake session and every API call mocked. Calls the test leaves
+   * unmocked are blocked and fail the test in teardown.
+   */
+  mockedFieldsPage: { page: FieldsPage; api: MockApi };
 }
 
 export const test = base.extend<Fixtures>({
@@ -91,6 +98,16 @@ export const test = base.extend<Fixtures>({
   fieldsPage: async ({ page, context, apiToken, baseURL }, use) => {
     await seedUiSession(context, apiToken, baseURL!);
     await use(new FieldsPage(page));
+  },
+
+  mockedFieldsPage: async ({ page, context, baseURL }, use) => {
+    await seedUiSession(context, 'mock-token', baseURL!);
+    const api = await mockApi(page);
+    await mockFieldsPageDefaults(api);
+
+    await use({ page: new FieldsPage(page), api });
+
+    expect(api.unmockedCalls, 'unmocked API calls').toEqual([]);
   },
 });
 
