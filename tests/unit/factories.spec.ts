@@ -27,6 +27,14 @@ test.describe('buildUser', () => {
     expect(password).toMatch(/\d/);
   });
 
+  test('password also passes the optional strong-password rule', () => {
+    // Mirrors the registrationStrongPasswordEnabled check in Rolnopol public/js/app.js
+    const passwords = Array.from({ length: 50 }, () => buildUser().password);
+    expect(
+      passwords.filter((p) => !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(p)),
+    ).toEqual([]);
+  });
+
   test('overrides win over generated values', () => {
     expect(buildUser({ email: 'x@y.z' }).email).toBe('x@y.z');
   });
