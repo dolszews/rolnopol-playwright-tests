@@ -69,7 +69,8 @@ fails the test in teardown if anything was recorded. Default mocks for the page'
 
 **Fail fast on a misconfigured run.** `globalSetup` checks `GET /api/v1/healthcheck` (5 s timeout). If the
 app isn't up, the run stops with `Rolnopol not reachable at <url> – start it (see README) or run with
-START_APP=true`, instead of every test timing out.
+START_APP=true`, instead of every test timing out. If the UI is served from a different address than the
+API, that address is probed as well. Unit self-tests set `NO_APP=1`, so they never check or start the app.
 
 **Selector priority:** `data-testid` → role/label → id. The fields page has no test ids, so its ids are
 kept in `FieldsPage` and nowhere else.
