@@ -1,4 +1,3 @@
-import { UI_ROUTES } from '@src/config/routes';
 import { buildUser } from '@src/data/factories/user.factory';
 import { expect, test } from '@src/fixtures';
 
@@ -17,10 +16,10 @@ test.describe('Registration journey', () => {
     await expect(registerPage.successNotification).toBeVisible();
 
     // The app redirects to the login page on its own after a successful registration.
-    await expect(loginPage.page).toHaveURL(new RegExp(UI_ROUTES.login));
+    await expect(loginPage.page).toHaveURL(loginPage.isCurrentUrl);
     await loginPage.login(user.email, user.password);
 
-    await expect(profilePage.page).toHaveURL(new RegExp(UI_ROUTES.profile));
+    await expect(profilePage.page).toHaveURL(profilePage.isCurrentUrl);
     await expect(profilePage.displayedName).toContainText(user.displayedName);
     await expect(profilePage.email).toContainText(user.email);
   });
