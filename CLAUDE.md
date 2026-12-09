@@ -3,6 +3,8 @@
 Playwright + TypeScript test framework for the Rolnopol app (https://github.com/jaktestowac/rolnopol).
 The README has the human-facing docs (architecture, test catalogue, environments). This file holds the rules
 for changing the code. Layer-specific rules live in `src/CLAUDE.md` and `tests/CLAUDE.md`.
+Step-by-step procedures for adding coverage are project skills in `.claude/skills/`: `add-api-test`,
+`add-ui-test`, `add-mocked-test`.
 
 ## Commands
 
