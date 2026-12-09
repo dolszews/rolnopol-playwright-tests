@@ -49,6 +49,21 @@ test.describe('loadEnv', () => {
     expect(env.BASE_URL).toBe('http://from-process:4000');
   });
 
+  test('reads a plain .env as the base layer', () => {
+    const dir = dirWith({ '.env': 'BASE_URL=http://from-dot-env:3000\n' });
+    expect(loadEnv('local', dir, NO_SHELL_VARS).BASE_URL).toBe('http://from-dot-env:3000');
+  });
+
+  test('.env.<name> overrides the plain .env', () => {
+    const dir = dirWith({
+      '.env': 'BASE_URL=http://from-dot-env:3000\nWORKERS=5\n',
+      '.env.local': 'BASE_URL=http://from-local:3000\n',
+    });
+    const env = loadEnv('local', dir, NO_SHELL_VARS);
+    expect(env.BASE_URL).toBe('http://from-local:3000');
+    expect(env.WORKERS).toBe(5);
+  });
+
   test('parses START_APP and WORKERS from strings', () => {
     const dir = dirWith({ '.env.ci': 'START_APP=true\nWORKERS=3\n' });
     const env = loadEnv('ci', dir, NO_SHELL_VARS);

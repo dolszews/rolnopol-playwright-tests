@@ -91,7 +91,7 @@ cd -
 # 2. This framework
 npm ci
 npx playwright install chromium
-cp .env.example .env.local                   # optional: defaults already point at localhost:3000
+cp .env.example .env                         # optional: defaults already point at localhost:3000
 
 # 3. Run
 npm test
@@ -121,7 +121,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 .
 ├─ .github/workflows/e2e.yml   CI: quality gate → sharded e2e → merged HTML report
 ├─ config/
-│  ├─ env.ts                   loadEnv(): defaults < .env.<TEST_ENV> < process.env, validated by zod
+│  ├─ env.ts                   loadEnv(): defaults < .env < .env.<TEST_ENV> < shell, validated by zod
 │  ├─ health-check.ts          assertAppReachable(): fail-fast health check
 │  └─ global-setup.ts          runs the health check once before the suite
 ├─ src/
@@ -139,7 +139,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 │  ├─ mocked/                  Test 5
 │  └─ unit/                    framework self-tests
 ├─ playwright.config.ts        projects, reporters, retries, artifacts, optional webServer
-├─ .env.example / .env.ci      committed env files (.env.local is gitignored)
+├─ .env.example / .env.ci      committed env files (.env and .env.local are gitignored)
 └─ eslint.config.mjs, .prettierrc, tsconfig.json, .nvmrc
 ```
 
@@ -169,7 +169,7 @@ or the unmocked-call guard firing, so the case would stop guarding anything.
 ## Environments
 
 The environment is chosen with `TEST_ENV` (`local` by default; `ci` and `staging` are also allowed). Values
-are merged as **defaults < `.env.<TEST_ENV>` < shell environment** and validated before any test runs.
+are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell environment** and validated before any test runs.
 
 | Variable       | Default                      | Meaning                                                  |
 | -------------- | ---------------------------- | -------------------------------------------------------- |
@@ -179,7 +179,7 @@ are merged as **defaults < `.env.<TEST_ENV>` < shell environment** and validated
 | `APP_DIR`      | `../rolnopol`                | Rolnopol checkout used when `START_APP=true`             |
 | `WORKERS`      | Playwright default (2 on CI) | Worker count                                             |
 
-`.env.example` and `.env.ci` are committed; `.env.local` (and `.env.*.local`) are gitignored, so secrets never
+`.env.example` and `.env.ci` are committed; `.env`, `.env.local` (and `.env.*.local`) are gitignored, so secrets never
 land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/env.ts`, create
 `.env.<name>`, and run with `TEST_ENV=<name>` (e.g. `npx cross-env TEST_ENV=staging npm test`).
 
