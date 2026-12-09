@@ -38,6 +38,11 @@ export default defineConfig({
     { name: 'unit', testDir: './tests/unit' },
     { name: 'api', testDir: './tests/api' },
     { name: 'ui-chromium', testDir: './tests/ui', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mocked', testDir: './tests/mocked', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'mocked',
+      testDir: './tests/mocked',
+      // Service-worker requests bypass Playwright routing, so they could reach a real backend.
+      use: { ...devices['Desktop Chrome'], serviceWorkers: 'block' },
+    },
   ],
 });
