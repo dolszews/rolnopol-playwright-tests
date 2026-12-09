@@ -6,11 +6,19 @@ set -u
 REPO=$(git rev-parse --show-toplevel)
 WT=${1:-"$REPO/../.review-gate-worktree"}
 
-# Order the open PRs by walking from main up the base -> head chain.
-mapfile -t BRANCHES < <(gh pr list --state open --limit 100 --json headRefName,baseRefName \
-  --jq '.[] | "\(.baseRefName) \(.headRefName)"' | awk '
-  { next_of[$1] = $2 } END { b = "main"; while (b in next_of) { b = next_of[b]; print b } }')
+# Order the open PRs by walking from main up the base -> head tree (breadth-first). A base can
+# have several PRs on it (the stack forks); every one of them is checked.
+PAIRS=$(gh pr list --state open --limit 200 --json headRefName,baseRefName \
+  --jq '.[] | "\(.baseRefName) \(.headRefName)"')
+mapfile -t BRANCHES < <(awk '
+  { kids[$1] = kids[$1] " " $2; heads[$2] = 1 }
+  END {
+    q[1] = "main"; n = 1
+    for (i = 1; i <= n; i++) { k = split(kids[q[i]], c, " "); for (j = 1; j <= k; j++) { q[++n] = c[j]; print c[j]; seen[c[j]] = 1 } }
+    for (h in heads) if (!(h in seen)) print "UNREACHABLE " h > "/dev/stderr"
+  }' <<<"$PAIRS")
 [ ${#BRANCHES[@]} -eq 0 ] && { echo "No open PR stack found on main."; exit 1; }
+echo "Checking ${#BRANCHES[@]} PR heads: ${BRANCHES[*]}"
 
 git -C "$REPO" fetch -q origin
 git -C "$REPO" worktree add -f --detach "$WT" origin/main >/dev/null

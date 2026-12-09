@@ -19,8 +19,10 @@ must come from a command you ran (or a CI check you read) in this session.
 | A stack of PRs   | each PR against **its own base**, bottom to top                                    |
 
 For a stack, first map it: `gh pr list --state open --json number,headRefName,baseRefName,mergeable`.
-Each PR's base must be the previous PR's head and the bottom one must target `main`. Branches that exist
-on the remote with no PR are worth reporting too (work that would be left behind).
+Each PR's base must be the previous PR's head and the bottom one must target `main`. Report a fork (two
+PRs on the same base): they merge independently, and the second one to merge must be rechecked on the
+result of the first. Branches that exist on the remote with no PR are worth reporting too (work that
+would be left behind).
 
 ## 2. Gather evidence (run, then read the output)
 
@@ -35,7 +37,8 @@ on the remote with no PR are worth reporting too (work that would be left behind
    `scripts/stack-gate.sh` (gate + unit at every branch head in a throwaway worktree). PRs that predate
    the CI workflow have never been checked by CI, so this is their only evidence.
 5. **CI:** `gh pr checks <n>`. Pending is not green; wait or say it is pending.
-6. **Static smells:** `scripts/scan-smells.sh <base>` lists rule breaks in the added lines only.
+6. **Static smells:** `scripts/scan-smells.sh <base>` lists rule breaks in the added lines only
+   (committed since `<base>`, uncommitted, and untracked files).
    Every hit needs a look; some are fine (an expected app message in an assertion, unit self-tests).
 
 If the app is down or a step cannot run, say so in the report: an unverified item is not a passed item.
