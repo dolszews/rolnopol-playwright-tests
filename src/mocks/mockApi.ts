@@ -6,6 +6,8 @@ export interface MockApi {
   json(path: string, body: unknown, status?: number): Promise<void>;
   /** Answer `path` with `{ success: false, error: message }` and the given status. */
   error(path: string, status: number, message?: string): Promise<void>;
+  /** Answer `path` with `body` as-is, for the few endpoints that skip the envelope. */
+  raw(path: string, body: unknown, status?: number): Promise<void>;
   /** `"<METHOD> <path>"` of every API call that reached no mock (each was aborted). */
   readonly unmockedCalls: string[];
 }
@@ -31,7 +33,7 @@ export async function mockApi(page: Page): Promise<MockApi> {
     await route.abort('blockedbyclient');
   });
 
-  const fulfill = async (path: string, status: number, payload: ApiEnvelope<unknown>): Promise<void> => {
+  const fulfill = async (path: string, status: number, payload: unknown): Promise<void> => {
     await page.route(
       (url) => url.pathname === path,
       (route) => route.fulfill({ status, json: payload }),
@@ -41,6 +43,7 @@ export async function mockApi(page: Page): Promise<MockApi> {
   return {
     unmockedCalls,
     json: (path, body, status = 200) => fulfill(path, status, envelope({ success: true, data: body })),
+    raw: (path, body, status = 200) => fulfill(path, status, body),
     error: (path, status, message = 'Mocked error') =>
       fulfill(path, status, envelope({ success: false, error: message })),
   };

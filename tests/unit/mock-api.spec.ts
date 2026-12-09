@@ -53,6 +53,17 @@ test.describe('mockApi', () => {
     expect(res.body).toMatchObject({ success: false, error: 'Database unavailable' });
   });
 
+  test('serves a raw (non-enveloped) body for endpoints that skip the envelope', async ({ page }) => {
+    const api = await mockApi(page);
+    await api.raw('/api/version', { version: 'mock' });
+    await openBlankApp(page);
+
+    const res = await fetchJson(page, '/api/version');
+
+    expect(res.body).toEqual({ version: 'mock' });
+    expect(api.unmockedCalls).toEqual([]);
+  });
+
   test('records and blocks an unmocked API call', async ({ page }) => {
     const api = await mockApi(page);
     await openBlankApp(page);
