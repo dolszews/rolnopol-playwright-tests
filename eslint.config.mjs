@@ -29,6 +29,8 @@ export default tseslint.config(
       ...playwright.configs['flat/recommended'].rules,
       'playwright/no-wait-for-timeout': 'error',
       'playwright/no-force-option': 'error',
+      // Parameterized specs delegate their expectations to an `assert` callback.
+      'playwright/expect-expect': ['warn', { assertFunctionNames: ['assert'] }],
     },
   },
   prettier,
