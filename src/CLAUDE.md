@@ -28,6 +28,9 @@
 - Toasts come from the app's shared notification component (`role="alert"`): use `BasePage.notification()`.
 - `FieldsPage.goto()` waits until the page's init sequence ends: the page re-renders the field list
   while loading, so asserting earlier can see a transient state.
+- `FieldsPage.openAddFieldModal()` waits for the end of the app's async click handler (focus on the name
+  input) before typing; filling earlier lets the app move focus mid-fill. Check app handlers for such
+  async steps before typing into anything a click just opened.
 
 ## Factories
 
