@@ -9,7 +9,7 @@ const fieldsList: Field[] = mockedFields;
 
 interface FieldsApiState {
   state: string;
-  /** Set when the app is known to violate the expectation; the test is then expected to fail. */
+  /** Known app defect: the case asserts current behaviour and is annotated with the issue in the report. */
   knownBug?: string;
   arrange: (api: MockApi) => Promise<void>;
   assert: (page: FieldsPage) => Promise<void>;
@@ -39,22 +39,30 @@ const states: FieldsApiState[] = [
       'Rolnopol v1.128.0: StaffFieldsMain.init() re-renders the field list after a failed load ' +
       '(public/js/pages/staff-fields-main.js:43), replacing the error with "No fields found."',
     arrange: (api) => api.error(API_ROUTES.fields, 500, 'Database unavailable'),
+    // Pins the CURRENT (buggy) behaviour, so every other check (page load, unmocked-call guard) stays strict.
+    // Expected once fixed: loadError visible. This assertion then fails, the signal to flip it.
     assert: async (page) => {
-      await expect(page.loadError).toBeVisible();
+      await expect(page.emptyState).toBeVisible();
+      await expect(page.loadError).toBeHidden();
     },
   },
 ];
 
 test.describe('Fields page on a mocked API', () => {
   for (const { state, knownBug, arrange, assert } of states) {
-    test(`renders the "${state}" state of the fields API @mocked`, async ({ mockedFieldsPage }) => {
-      test.fail(!!knownBug, knownBug);
-      const { page, api } = mockedFieldsPage;
-      await arrange(api);
+    const annotation = knownBug ? [{ type: 'issue', description: knownBug }] : [];
 
-      await page.goto();
+    test(
+      `renders the "${state}" state of the fields API @mocked`,
+      { annotation },
+      async ({ mockedFieldsPage }) => {
+        const { page, api } = mockedFieldsPage;
+        await arrange(api);
 
-      await assert(page);
-    });
+        await page.goto();
+
+        await assert(page);
+      },
+    );
   }
 });
