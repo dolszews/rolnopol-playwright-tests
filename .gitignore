@@ -9,4 +9,3 @@ playwright/.cache/
 .env.*.local
 .superpowers/
 .vscode/
-docs/superpowers/
