@@ -10,6 +10,14 @@ export const API_ROUTES = {
   fields: '/api/v1/fields',
   field: (id: string | number) => `/api/v1/fields/${id}`,
   fieldsAssign: '/api/v1/fields/assign',
+  fieldsDistricts: '/api/v1/fields/districts',
+  authorization: '/api/v1/authorization',
+  featureFlags: '/api/v1/feature-flags',
+  staff: '/api/v1/staff',
+  animals: '/api/v1/animals',
+  animalTypes: '/api/v1/animals/types',
+  mapDistricts: '/api/v1/map/districts',
+  version: '/api/version',
 } as const;
 
 export const UI_ROUTES = {
