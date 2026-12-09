@@ -1,0 +1,9 @@
+node_modules/
+package-lock.json
+playwright-report/
+test-results/
+blob-report/
+all-blob-reports/
+.superpowers/
+docs/
+project-task.md
