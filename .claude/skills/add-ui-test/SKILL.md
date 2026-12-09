@@ -27,6 +27,9 @@ Rules: `CLAUDE.md`, `src/CLAUDE.md`, `tests/CLAUDE.md`. This is the procedure.
 - Methods express user intent (`addField(field)`), with no assertions inside.
 - If the page renders asynchronously or re-renders while loading, override `goto()` to wait for a
   "settled" signal (see `FieldsPage.waitUntilLoaded()`).
+- Before typing into anything a click opened, read the click handler in `../rolnopol/public/js`. If it
+  awaits something and then focuses or renders, wait for that last effect (see
+  `FieldsPage.openAddFieldModal()`): typing earlier lets the app move focus mid-fill.
 - Toasts: `this.notification('text')` from `BasePage`. URL checks: `expect(page).toHaveURL(po.isCurrentUrl)`.
 
 Add the fixture in `src/fixtures/index.ts`. For pages behind login, seed the session with
@@ -46,8 +49,12 @@ Commit: `feat(pages): add <Name>Page`, `feat(fixtures): add <name>Page fixture`.
 
 ## 4. Prove it is stable
 
+UI tests against the real app need many repeats: a race that fails 1 run in 20 passes 3 runs in a row
+about 85% of the time. Rolnopol rate-limits long runs (429s, leaked users), so use an unthrottled instance:
+
 ```bash
-npm run test:ui -- --repeat-each=3
+# in ../rolnopol: PORT=3100 NODE_ENV=test node ./api/index.js   (stop it afterwards)
+npx cross-env BASE_URL=http://localhost:3100 playwright test --project=ui-chromium <spec> --repeat-each=20 --workers=4 --retries=0
 npm run lint && npm run typecheck && npm run format:check
 ```
 
