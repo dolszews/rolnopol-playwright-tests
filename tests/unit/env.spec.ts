@@ -10,6 +10,17 @@ function dirWith(files: Record<string, string> = {}): string {
   return dir;
 }
 
+function withProcessEnv(key: string, value: string, fn: () => void): void {
+  const previous = process.env[key];
+  process.env[key] = value;
+  try {
+    fn();
+  } finally {
+    if (previous === undefined) delete process.env[key];
+    else process.env[key] = previous;
+  }
+}
+
 test.describe('loadEnv', () => {
   test('falls back to local defaults when no env file exists', () => {
     const env = loadEnv('local', dirWith());
@@ -33,14 +44,9 @@ test.describe('loadEnv', () => {
 
   test('process.env overrides file values', () => {
     const dir = dirWith({ '.env.local': 'BASE_URL=http://from-file:3000\n' });
-    const previous = process.env.BASE_URL;
-    process.env.BASE_URL = 'http://from-process:4000';
-    try {
+    withProcessEnv('BASE_URL', 'http://from-process:4000', () => {
       expect(loadEnv('local', dir).BASE_URL).toBe('http://from-process:4000');
-    } finally {
-      if (previous === undefined) delete process.env.BASE_URL;
-      else process.env.BASE_URL = previous;
-    }
+    });
   });
 
   test('parses START_APP and WORKERS from strings', () => {
