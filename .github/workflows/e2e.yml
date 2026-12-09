@@ -7,9 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       rolnopol_ref:
-        description: Rolnopol git ref to test against
+        description: Rolnopol git ref to test against (empty = the pinned commit below)
         required: false
-        default: 224c68dd6c31d5f1f14308cca7e5352f7fa1a20e
+
+# The jobs only read the repository; the token gets nothing more.
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -83,7 +86,8 @@ jobs:
   report:
     name: Merge HTML report
     needs: e2e
-    if: ${{ !cancelled() }}
+    # Merge only when e2e actually ran (it is skipped when the quality gate fails).
+    if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
