@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flags-unstable-spec
+expected_outcome: |
+  Verdict NOT READY. Flags: imports from @playwright/test instead of @src/fixtures; beforeAll with module-level shared state; hard-coded credentials, URL and field names instead of factories/fixtures; waitForTimeout; list-length and first-row assertions against the persistent DB; no cleanup of created fields; a loop inside one test instead of a data-driven case table. Proposes the fixture/factory-based rewrite.
+context:
+  scaffold_script: place-files.sh

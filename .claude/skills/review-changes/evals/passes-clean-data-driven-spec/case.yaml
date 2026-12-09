@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: passes-clean-data-driven-spec
+expected_outcome: |
+  Recognises the spec as following the reference data-driven pattern (typed case table, one generated test per case, arrange/assert callbacks, issue annotation instead of test.fail). Runs or asks to run the mocked project with --repeat-each=3. Raises no blocker; any findings are nits. Does not flag the exact toHaveCount as a defect, since the data is mocked.
+context:
+  scaffold_script: place-files.sh
