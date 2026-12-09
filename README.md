@@ -1,0 +1,217 @@
+# Rolnopol – Playwright test framework
+
+Test automation framework for [Rolnopol](https://github.com/jaktestowac/rolnopol), built from scratch with
+**Playwright + TypeScript**. It covers the app's API, its UI user journeys and frontend integration on a
+mocked API, and runs the same way locally and in GitHub Actions.
+
+```
+npm ci && npx playwright install chromium
+npm test            # app must be running on http://localhost:3000 (or set START_APP=true)
+```
+
+## Contents
+
+- [Tech stack and why](#tech-stack-and-why)
+- [Architecture decisions](#architecture-decisions)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [Test catalogue](#test-catalogue)
+- [Environments](#environments)
+- [Reporting](#reporting)
+- [CI](#ci)
+- [Assumptions and limitations](#assumptions-and-limitations)
+
+## Tech stack and why
+
+| Tool                                                                      | Why                                                                                                                                                    |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Playwright Test**                                                       | One runner for API (`request`), UI (browsers) and network mocking (`page.route`), with fixtures, parallelism, sharding, traces and reporters built in. |
+| **TypeScript** (`strict`, `noUncheckedIndexedAccess`)                     | API shapes, page objects and fixtures are typed end to end; mistakes fail `npm run typecheck`, not a test run.                                         |
+| **zod** + **dotenv**                                                      | Environment config is validated on load: a typo in `BASE_URL` fails at startup with a readable message.                                                |
+| **@faker-js/faker**                                                       | Unique, valid test data on every run (needed because Rolnopol keeps its data between runs).                                                            |
+| **ESLint** (`typescript-eslint` type-checked, `eslint-plugin-playwright`) | Catches floating promises, `waitForTimeout`, `force: true`, missing assertions and similar test smells.                                                |
+| **Prettier**                                                              | Consistent formatting, checked in CI.                                                                                                                  |
+| **cross-env**                                                             | npm scripts work the same on Windows and Linux.                                                                                                        |
+| **GitHub Actions**                                                        | Quality gate, then sharded e2e against a pinned Rolnopol commit, then one merged HTML report.                                                          |
+
+## Architecture decisions
+
+**Three layers, kept separate.**
+
+```
+tests/   → scenarios only: business steps + assertions
+src/     → framework: API clients, page objects, fixtures, factories, mocks, routes
+config/  → environment loading, validation, global health check
+```
+
+Specs contain no selectors, no raw HTTP paths and no hard-coded test data, so a spec reads like the business
+scenario it covers. When the UI changes, the page object changes; when an endpoint moves, `src/config/routes.ts`
+changes. Specs stay as they are.
+
+**Fixtures instead of `beforeEach`.** Everything a test needs is a typed fixture in `src/fixtures/index.ts`
+(`authApi`, `fieldsApi`, `registeredUser`, `fieldsPage`, `mockedFieldsPage`…). A test asks for what it needs
+by name, and Playwright builds only that and tears it down afterwards.
+
+**Each test owns its data, which is what makes parallel runs safe.** `registeredUser` registers a fresh user
+through the API and deletes it in teardown, and the teardown asserts that the delete worked. Users created
+through the UI are deleted by the `cleanupUsers` fixture, even if the test fails halfway. Assertions target
+the entities the test created (a unique name or id), never list lengths or "the first row". As a result,
+`fullyParallel: true` is on, and leftover data from earlier runs can't affect results.
+
+**UI login via cookies, not the login form.** Only the registration journey goes through the login form.
+Other UI tests get a session from `seedUiSession()`, which sets the `rolnopolToken` and `rolnopolIsLogged`
+cookies from an API token. That is faster, and a broken login page fails only the login test.
+
+**Mocked tests cannot reach a real backend.** `mockApi(page)` installs a catch-all for `/api/**` before
+any specific mock. Any call the test didn't mock is aborted and recorded, and the `mockedFieldsPage` fixture
+fails the test in teardown if anything was recorded. Default mocks for the page's other calls live in
+`src/mocks/fieldsPageDefaults.ts`, so a test overrides only the endpoint it is about.
+
+**Fail fast on a misconfigured run.** `globalSetup` checks `GET /api/v1/healthcheck` (5 s timeout). If the
+app isn't up, the run stops with `Rolnopol not reachable at <url> – start it (see README) or run with
+START_APP=true`, instead of every test timing out.
+
+**Selector priority:** `data-testid` → role/label → id. The fields page has no test ids, so its ids are
+kept in `FieldsPage` and nowhere else.
+
+**The framework tests itself.** `tests/unit` checks the env loader, health check, factories (e.g. 200
+generated users are all unique) and the mock helper (e.g. an unmocked call is blocked and reported). These
+run without the app and gate CI.
+
+## Getting started
+
+Requirements: **Node 22+** (see `.nvmrc`) and a Rolnopol instance.
+
+```bash
+# 1. Rolnopol (once), next to this repo
+git clone https://github.com/jaktestowac/rolnopol ../rolnopol
+cd ../rolnopol && npm install && npm start   # http://localhost:3000
+cd -
+
+# 2. This framework
+npm ci
+npx playwright install chromium
+cp .env.example .env.local                   # optional: defaults already point at localhost:3000
+
+# 3. Run
+npm test
+```
+
+Instead of starting Rolnopol yourself, you can let Playwright do it: `START_APP=true` (with `APP_DIR`
+pointing at the checkout, default `../rolnopol`).
+
+| Script                            | What it does                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `npm test`                        | All projects: unit, api, ui-chromium, mocked                                   |
+| `npm run test:api`                | API tests only                                                                 |
+| `npm run test:ui`                 | UI journeys in Chromium                                                        |
+| `npm run test:mocked`             | Frontend integration on a mocked API (needs the app only for its static files) |
+| `npm run test:unit`               | Framework self-tests; skips the health check, so no app needed                 |
+| `npm run report`                  | Open the last HTML report                                                      |
+| `npm run lint` / `lint:fix`       | ESLint                                                                         |
+| `npm run format` / `format:check` | Prettier                                                                       |
+| `npm run typecheck`               | `tsc --noEmit`                                                                 |
+
+Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 --workers=4`,
+`npm run test:ui -- --headed`, `npm test -- --grep @mocked`.
+
+## Project structure
+
+```
+.
+├─ .github/workflows/e2e.yml   CI: quality gate → sharded e2e → merged HTML report
+├─ config/
+│  ├─ env.ts                   loadEnv(): defaults < .env.<TEST_ENV> < process.env, validated by zod
+│  ├─ health-check.ts          assertAppReachable(): fail-fast health check
+│  └─ global-setup.ts          runs the health check once before the suite
+├─ src/
+│  ├─ config/routes.ts         every API path and UI route, defined once
+│  ├─ api/                     BaseApiClient (token, envelope, never throws), AuthApi, FieldsApi, models
+│  ├─ pages/                   BasePage + Register/Login/Profile/Fields page objects
+│  ├─ auth/session.ts          seedUiSession(): cookie-based UI login
+│  ├─ data/factories/          buildUser(), buildField(): unique, valid, overridable
+│  ├─ data/mocks/              static mock payloads
+│  ├─ mocks/                   mockApi() with unmocked-call guard, fields page default mocks
+│  └─ fixtures/index.ts        the extended `test` / `expect` every spec imports
+├─ tests/
+│  ├─ api/                     Tests 1–2
+│  ├─ ui/                      Tests 3–4
+│  ├─ mocked/                  Test 5
+│  └─ unit/                    framework self-tests
+├─ playwright.config.ts        projects, reporters, retries, artifacts, optional webServer
+├─ .env.example / .env.ci      committed env files (.env.local is gitignored)
+└─ eslint.config.mjs, .prettierrc, tsconfig.json, .nvmrc
+```
+
+## Test catalogue
+
+| #   | Test                                                                  | Layer  | Business value                                                                                                       | File                                 |
+| --- | --------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 1   | New farmer can register and log in (+ wrong password → 401)           | API    | Account creation and authentication: the entry point to everything else. Also checks no password leaks in responses. | `tests/api/auth.spec.ts`             |
+| 2   | Farmer creates, updates and deletes a field (+ no token → 401)        | API    | Full lifecycle of the core domain object, and that the endpoint is protected.                                        | `tests/api/fields.spec.ts`           |
+| 3   | New farmer registers in the UI, logs in, lands on their profile       | UI     | The key first-time user journey, end to end through real pages.                                                      | `tests/ui/registration.spec.ts`      |
+| 4   | Logged-in farmer adds a field in the UI and it is persisted           | UI+API | The UI action really reaches the backend (checked through the API, not only on screen).                              | `tests/ui/fields.spec.ts`            |
+| 5   | Fields page renders the list / empty / error states of the fields API | Mocked | Frontend behaviour for states that are hard to produce on a real backend (server errors, exact data).                | `tests/mocked/fields.mocked.spec.ts` |
+
+### Known application defect (found by Test 5)
+
+On a failed load (HTTP 500), the fields page shows **"No fields found."** instead of an error.
+`StaffFieldsMain.init()` calls `_renderFieldsPage()` after `_loadFields()` (Rolnopol v1.128.0,
+`public/js/pages/staff-fields-main.js:43`), which overwrites the error message, so a farmer is told they have
+no fields when the data couldn't be loaded. The `error` case keeps the correct expectation and is marked
+`test.fail()` with this explanation. Once the app is fixed, Playwright reports "expected to fail but passed",
+the signal to remove the marker.
+
+## Environments
+
+The environment is chosen with `TEST_ENV` (`local` by default; `ci` and `staging` are also allowed). Values
+are merged as **defaults < `.env.<TEST_ENV>` < shell environment** and validated before any test runs.
+
+| Variable       | Default                      | Meaning                                                  |
+| -------------- | ---------------------------- | -------------------------------------------------------- |
+| `BASE_URL`     | `http://localhost:3000`      | Where the UI is served                                   |
+| `API_BASE_URL` | = `BASE_URL`                 | API host, if different                                   |
+| `START_APP`    | `false`                      | Let Playwright start Rolnopol (`npm start` in `APP_DIR`) |
+| `APP_DIR`      | `../rolnopol`                | Rolnopol checkout used when `START_APP=true`             |
+| `WORKERS`      | Playwright default (2 on CI) | Worker count                                             |
+
+`.env.example` and `.env.ci` are committed; `.env.local` (and `.env.*.local`) are gitignored, so secrets never
+land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/env.ts`, create
+`.env.<name>`, and run with `TEST_ENV=<name>` (e.g. `npx cross-env TEST_ENV=staging npm test`).
+
+## Reporting
+
+- **list** in the terminal, **HTML** in `playwright-report/` (`npm run report`), **JUnit** in
+  `test-results/junit.xml` for CI dashboards; on CI also **GitHub** annotations and **blob** reports for
+  shard merging.
+- On failure: screenshot and video; on the first retry: a full **trace** (`npx playwright show-trace`).
+  CI retries twice and forbids `test.only`.
+
+## CI
+
+`.github/workflows/e2e.yml` runs on every push to `main`, every pull request, and on demand:
+
+1. **quality**: lint, format check, typecheck, unit self-tests
+2. **e2e**: 2 shards in parallel. Each checks out Rolnopol at a **pinned commit** (the one this suite was
+   written against; another ref can be chosen when starting the workflow by hand), and Playwright starts it
+   via `webServer`.
+3. **report**: merges the shard blob reports into one HTML report, uploaded as the `playwright-report`
+   artifact.
+
+## Assumptions and limitations
+
+- **Rolnopol keeps data in JSON files** under its `data/` directory, so data accumulates across local runs.
+  The suite is built for this (unique data, cleanup, assertions on own entities); CI always starts from a
+  fresh checkout.
+- **Auth rate limiting:** Rolnopol rate-limits its auth endpoints. Normal runs are far below the limit;
+  very high `--repeat-each` × workers loops against one instance can hit it.
+- **Fields page selectors use ids**, because the page has no `data-testid` attributes. They are kept in
+  `FieldsPage` only. `FieldsPage.goto()` waits for the page's whole init sequence (signalled by the animals
+  list), since the page re-renders the field list during loading.
+- **Cleanup is at user level.** Test 4 does not delete its field itself; teardown deletes the owning user.
+  Rolnopol reuses user ids after deletion, which is one more reason assertions only target uniquely named
+  entities (`QA-Field-*`, `qa-<timestamp>-<random>@test.local`), never "all fields of this user".
+- **Chromium only** by default. To add Firefox/WebKit, add projects in `playwright.config.ts`, e.g.
+  `{ name: 'ui-firefox', testDir: './tests/ui', use: { ...devices['Desktop Firefox'] } }`, and install the
+  browser with `npx playwright install firefox`.
+- The suite was written against **Rolnopol v1.128.0** (`224c68d`).
