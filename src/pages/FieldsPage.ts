@@ -37,10 +37,26 @@ export class FieldsPage extends BasePage {
   }
 
   async addField(field: NewField): Promise<void> {
-    await this.openAddFieldButton.click();
+    await this.openAddFieldModal();
     await this.nameInput.fill(field.name);
     await this.areaInput.fill(String(field.area));
     await this.submitAddFieldButton.click();
+  }
+
+  /**
+   * Two races in the app's add-field flow (staff-fields-main.js):
+   * - `init()` binds the button in `_setupModals()` after the lists render, so an early click can
+   *   do nothing: click again until the form shows.
+   * - The click handler awaits the districts lookup and only then focuses the name input; typing
+   *   before that lets the focus jump back mid-fill (the area ends up in the name). The focus is
+   *   the handler's last step, so wait for it.
+   */
+  async openAddFieldModal(): Promise<void> {
+    await expect(async () => {
+      await this.openAddFieldButton.click();
+      await expect(this.addFieldForm).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await expect(this.nameInput).toBeFocused();
   }
 
   fieldRow(name: string): Locator {
