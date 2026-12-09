@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { AuthApi } from '../api/AuthApi';
+import { FieldsApi } from '../api/FieldsApi';
 import type { NewUser, User } from '../api/models';
 import { buildUser } from '../data/factories/user.factory';
 
@@ -11,6 +12,10 @@ interface Fixtures {
   registeredUser: RegisteredUser;
   /** Token of `registeredUser`. */
   apiToken: string;
+  /** Fields API authenticated as `registeredUser`. */
+  fieldsApi: FieldsApi;
+  /** Fields API without a token, for authorization checks. */
+  anonymousFieldsApi: FieldsApi;
 }
 
 export const test = base.extend<Fixtures>({
@@ -32,6 +37,14 @@ export const test = base.extend<Fixtures>({
 
   apiToken: async ({ registeredUser }, use) => {
     await use(registeredUser.token);
+  },
+
+  fieldsApi: async ({ request, apiToken }, use) => {
+    await use(new FieldsApi(request, apiToken));
+  },
+
+  anonymousFieldsApi: async ({ request }, use) => {
+    await use(new FieldsApi(request));
   },
 });
 
