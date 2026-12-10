@@ -16,9 +16,10 @@ The app is the source of truth, not the docs or your assumptions.
 - Call it live with a throwaway user:
   ```bash
   B=http://localhost:3000/api/v1; E="qa-probe-$RANDOM@test.local"
-  T=$(curl -s -X POST $B/register -H 'content-type: application/json' \
-    -d "{\"email\":\"$E\",\"displayedName\":\"QA Probe\",\"password\":\"Abcd1234!xyz\"}" \
-    | node -pe 'JSON.parse(require("fs").readFileSync(0)).data.token')
+  R=$(curl -s -X POST $B/register -H 'content-type: application/json' \
+    -d "{\"email\":\"$E\",\"displayedName\":\"QA Probe\",\"password\":\"Abcd1234!xyz\"}")
+  T=$(echo "$R" | node -pe 'JSON.parse(require("fs").readFileSync(0)).data?.token ?? ""')
+  [ -n "$T" ] || { echo "register failed: $R"; }   # a 429 or validation error: stop, don't probe with no token
   curl -s $B/<endpoint> -H "token: $T" -w '\n%{http_code}\n'
   curl -s -X DELETE $B/users/profile -H "token: $T"   # always clean up
   ```
