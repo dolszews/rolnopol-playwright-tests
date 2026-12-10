@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs are cancelled; every run on main finishes, so each merge gets its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # Rolnopol commit the suite was written against; override via workflow_dispatch.
@@ -28,8 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -51,14 +52,14 @@ jobs:
       matrix:
         shard: [1, 2]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out Rolnopol
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: jaktestowac/rolnopol
           ref: ${{ env.ROLNOPOL_REF }}
           path: rolnopol
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -78,7 +79,7 @@ jobs:
         run: npx playwright test --project=api --project=ui-chromium --project=mocked --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload blob report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blob-report-${{ matrix.shard }}
           path: blob-report
@@ -90,20 +91,32 @@ jobs:
     # Merge only when e2e actually ran (it is skipped when the quality gate fails).
     if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: all-blob-reports
           pattern: blob-report-*
           merge-multiple: true
-      - run: npx playwright merge-reports --reporter html ./all-blob-reports
-      - uses: actions/upload-artifact@v4
+      # Shards that failed before running tests (e.g. a bad rolnopol_ref) upload nothing; say so
+      # instead of failing a second time on a missing folder.
+      - name: Merge blob reports
+        id: merge
+        run: |
+          if [ -d all-blob-reports ] && [ -n "$(ls -A all-blob-reports)" ]; then
+            npx playwright merge-reports --reporter html ./all-blob-reports
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No blob reports were uploaded by the e2e shards; nothing to merge."
+          fi
+      - if: ${{ steps.merge.outputs.merged == 'true' }}
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report
