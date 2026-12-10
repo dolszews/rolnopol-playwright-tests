@@ -3,6 +3,8 @@ import { env } from './config/env';
 import { API_ROUTES } from './src/config/routes';
 
 const CI = !!process.env.CI;
+// Set by `npm run test:unit`: self-tests need no Rolnopol, so never start or check it.
+const NO_APP = process.env.NO_APP === '1';
 
 const reporters: ReporterDescription[] = [
   ['list'],
@@ -25,15 +27,16 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
-  webServer: env.START_APP
-    ? {
-        command: 'npm start',
-        cwd: env.APP_DIR,
-        url: env.API_BASE_URL + API_ROUTES.health,
-        reuseExistingServer: !CI,
-        timeout: 120_000,
-      }
-    : undefined,
+  webServer:
+    env.START_APP && !NO_APP
+      ? {
+          command: 'npm start',
+          cwd: env.APP_DIR,
+          url: env.API_BASE_URL + API_ROUTES.health,
+          reuseExistingServer: !CI,
+          timeout: 120_000,
+        }
+      : undefined,
   projects: [
     { name: 'unit', testDir: './tests/unit' },
     { name: 'api', testDir: './tests/api' },

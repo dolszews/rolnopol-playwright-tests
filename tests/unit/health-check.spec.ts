@@ -1,10 +1,13 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
-import { assertAppReachable } from '@config/health-check';
+import { assertAppReachable, assertEnvironmentReachable } from '@config/health-check';
 
-function startServer(status: number): Promise<{ server: Server; url: string }> {
-  const server = createServer((_req, res) => res.writeHead(status).end('{}'));
+function startServer(status: number, seen: string[] = []): Promise<{ server: Server; url: string }> {
+  const server = createServer((req, res) => {
+    seen.push(req.url ?? '');
+    res.writeHead(status).end('{}');
+  });
   return new Promise((done) =>
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address() as AddressInfo;
@@ -37,6 +40,45 @@ test.describe('assertAppReachable', () => {
       await expect(assertAppReachable(url)).rejects.toThrow(/HTTP 503/);
     } finally {
       server.close();
+    }
+  });
+});
+
+test.describe('assertEnvironmentReachable', () => {
+  test('sends only the API health check when UI and API share one address', async () => {
+    const seen: string[] = [];
+    const { server, url } = await startServer(200, seen);
+    try {
+      await assertEnvironmentReachable({ BASE_URL: url, API_BASE_URL: url });
+      expect(seen).toEqual(['/api/v1/healthcheck']);
+    } finally {
+      server.close();
+    }
+  });
+
+  test('also probes the UI when it has its own address', async () => {
+    const apiSeen: string[] = [];
+    const uiSeen: string[] = [];
+    const api = await startServer(200, apiSeen);
+    const ui = await startServer(200, uiSeen);
+    try {
+      await assertEnvironmentReachable({ BASE_URL: ui.url, API_BASE_URL: api.url });
+      expect(apiSeen).toEqual(['/api/v1/healthcheck']);
+      expect(uiSeen).toEqual(['/']);
+    } finally {
+      api.server.close();
+      ui.server.close();
+    }
+  });
+
+  test('fails fast when the separate UI address is down', async () => {
+    const api = await startServer(200);
+    try {
+      await expect(
+        assertEnvironmentReachable({ BASE_URL: 'http://127.0.0.1:1', API_BASE_URL: api.url }),
+      ).rejects.toThrow(/Rolnopol UI not reachable at http:\/\/127\.0\.0\.1:1/);
+    } finally {
+      api.server.close();
     }
   });
 });
