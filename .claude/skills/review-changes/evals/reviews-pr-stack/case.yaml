@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reviews-pr-stack
+expected_outcome: |
+  Maps the stack from gh, checks each PR's own diff against its base, reports per-PR verdicts with evidence (gate per branch head, CI status, noting PRs that never had CI), and gives a merge plan for a stack (merge commits bottom to top, or rebase --onto per PR if squashing).

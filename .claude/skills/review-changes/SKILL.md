@@ -1,0 +1,153 @@
+---
+name: review-changes
+description: Use before committing, opening, approving or merging anything in this Rolnopol Playwright framework: a working-tree diff, a branch, a PR, or the whole stack of stacked PRs. Verifies with evidence that the change is valid, stable and committable (quality gate, affected projects, repeat runs, CI), and reviews added or changed tests for dynamic test data, preconditions, fixture/hook setup and teardown, and clean data-driven cases. Use it whenever the user asks "can this be merged", "review the PRs", "is it ready to commit", or "check these tests", even if they do not say "review".
+---
+
+# Review changes before commit or merge
+
+Rules live in `CLAUDE.md`, `src/CLAUDE.md` and `tests/CLAUDE.md`; this skill is how to check a change
+against them and prove it works. A review is only as good as its evidence: every "passes" in the report
+must come from a command you ran (or a CI check you read) in this session.
+
+## 1. Pin down what is being reviewed
+
+| Target           | Diff to read                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| Uncommitted work | `git diff HEAD` (plus untracked: `git status -s`)                                  |
+| A branch         | `git diff <base>...<branch>`                                                       |
+| A PR             | `gh pr view <n> --json baseRefName,headRefName,files,commits` then the branch diff |
+| A stack of PRs   | each PR against **its own base**, bottom to top                                    |
+
+For a stack, first map it: `gh pr list --state open --json number,headRefName,baseRefName,mergeable`.
+Each PR's base must be the previous PR's head and the bottom one must target `main`. Report a fork (two
+PRs on the same base): they merge independently, and the second one to merge must be rechecked on the
+result of the first. Branches that exist on the remote with no PR are worth reporting too (work that
+would be left behind).
+
+## 2. Gather evidence (run, then read the output)
+
+1. **Quality gate at the head being reviewed:**
+   `npm run lint && npm run typecheck && npm run format:check && npm run test:unit`
+2. **Affected projects:** `api` for `src/api`, `tests/api`, factories; `ui-chromium` for `src/pages`,
+   `src/auth`, `tests/ui`; `mocked` for `src/mocks`, `tests/mocked`; all of them for `config/`,
+   `playwright.config.ts`, `src/fixtures`, `package.json`. The app must be up (`curl -s localhost:3000`).
+3. **Stability of new or changed tests**, always with `--retries=0 --workers=4`:
+   - API and mocked specs: `--repeat-each=3` at least.
+   - UI specs against the real app: `--repeat-each=20` or more. A test that fails 1 run in 20 passes three
+     runs in a row about 85% of the time, so three repeats prove little for a timing race. (That is how
+     the add-field focus race in `FieldsPage` slipped past a 3× run.)
+   - Rolnopol rate-limits per IP (HTTP 429), which breaks long repeat runs and leaks users whose
+     teardown got a 429. For them, start a second, unthrottled instance and point the run at it:
+     `cd ../rolnopol && PORT=3100 NODE_ENV=test node ./api/index.js`, then `BASE_URL=http://localhost:3100`.
+     Stop it afterwards. Do not restart the user's own instance.
+   - On a failure, open the screenshot in `test-results/` before guessing: it usually shows the race.
+     A retry-only pass is a flake, and so is any failure that is not a 429.
+4. **Every PR in a stack must stand alone**, because each one becomes a commit on `main`. Run
+   `scripts/stack-gate.sh` (gate + unit at every branch head in a throwaway worktree). PRs that predate
+   the CI workflow have never been checked by CI, so this is their only evidence. The script runs no
+   e2e tests: for heads that change `tests/` or `src/`, also run the affected projects once there.
+   Note any head whose state a later PR fixes (a rule break, a leak): `main` must not stop there,
+   so the merge plan has to go straight past it.
+5. **CI:** `gh pr checks <n>`. Pending is not green; wait or say it is pending.
+6. **Static smells:** `scripts/scan-smells.sh <base>` lists rule breaks in the added lines only
+   (committed since `<base>`, uncommitted, and untracked files).
+   Every hit needs a look; some are fine (an expected app message in an assertion, unit self-tests).
+
+If the app is down or a step cannot run, say so in the report: an unverified item is not a passed item.
+
+## 3. Review the tests
+
+Read each added or changed spec and the fixtures it uses. For each question, a "no" is a finding.
+
+### Dynamic data
+
+- Is every entity built by a factory (`buildUser()`, `buildField()`, or a new `buildX()`), with overrides
+  only for the value the test is about? Literal emails, names, ids or passwords are findings.
+- Is it unique per call (timestamp + random) so parallel workers, `--repeat-each` and leftover data in the
+  persistent JSON DB never collide? Is a new factory pinned in `tests/unit/factories.spec.ts`?
+- Are derived values derived (`${user.password}-wrong`, `field.area + 1`) instead of retyped?
+- Does the test assert only on what it created (by unique name/id)? List length, "first row", or a
+  hardcoded id against the real app is a flake waiting to happen: user ids are reused after deletion.
+  Exact counts are fine in mocked tests, where the data is fully controlled.
+
+### Preconditions
+
+- Is the state the test needs (a user, a session, an existing field) arranged through the API in a
+  fixture, not clicked through the UI? UI setup is slow and fails for the wrong reason.
+- Does the fixture assert its own setup with a message (`expect(status, \`register ${email}\`).toBe(201)`)
+  so a broken precondition fails in setup, not as a confusing assertion later?
+- Mocked tests: is `mockApi(page)` installed before navigation, are defaults present for every call the
+  page makes, and does the test override only the endpoint it is about?
+
+### Setup and teardown (hooks)
+
+The framework prefers fixtures to hooks: a fixture is created only for tests that ask for it, composes,
+and keeps its teardown next to its setup. When you see a hook, ask whether a fixture would do.
+
+- `beforeEach` that builds clients, pages or data belongs in `src/fixtures/index.ts`.
+- `beforeAll`/`afterAll` with shared mutable state breaks under `fullyParallel` and `--repeat-each`
+  (tests in one file run in different workers). `test.describe.configure({ mode: 'serial' })` to make
+  tests depend on each other is a finding: each test must arrange its own state.
+- Teardown undoes everything setup created and **asserts** the undo (delete → 200). Users created
+  outside `registeredUser` are passed to `cleanupUsers.track(user)` right after `buildUser()`, before
+  anything can fail.
+- Mocked fixtures assert `api.unmockedCalls` is empty in teardown.
+- Waiting: web-first assertions and page readiness (`FieldsPage.goto()` waits for load). No
+  `waitForTimeout`, `force: true`, `networkidle`, or sleeps; no `test.only`, `test.fail()` or bare `test.skip`.
+
+### Data-driven tests
+
+The reference pattern is `tests/mocked/fields.mocked.spec.ts`. A clean parameterized spec has:
+
+- A typed case interface and a `const cases: Case[]` array: the data reads as a table, separate from the loop.
+- One `test()` per case, generated at describe level (`for (const c of cases) test(...)`), never a loop of
+  assertions inside one test (the first failure hides the rest and the report shows one test).
+- Unique, readable titles built from the case (`renders the "${state}" state ... @mocked`), so the
+  report, `-g` and `--repeat-each` address each case.
+- Per-case behaviour expressed as data or small `arrange`/`assert` callbacks, not `if (case.x)` branches
+  in the test body. Expectations in a callback named `assert` (ESLint counts it as an assertion).
+- Per-case metadata (a known defect) as an `annotation`, not as `test.fail()`.
+- Large or shared payloads in `src/data/mocks/*.json`, typed on import; data that must be unique still
+  comes from factories, even inside a case table.
+
+### Layers and app truth
+
+- Specs import `test`/`expect` from `@src/fixtures`; no selectors, `page.locator`, raw `/api/...` paths or
+  URLs in `tests/`. New paths go in `src/config/routes.ts`; new models are `type` aliases.
+- Page objects: readonly locators, intent methods, no assertions except readiness waits, selector
+  priority test id → role/label → id.
+- Page-object actions vs. the app's own event handlers: for every click that opens or changes
+  something before typing, read the handler in `../rolnopol/public/js`. An `await` inside it (data
+  lookup, then `focus()` or render) or a listener bound late in `init()` means the page object must wait
+  for the handler's last effect, not just for visibility.
+- Clients never throw on non-2xx.
+- Any status code, message, selector or response shape the change encodes: check it against
+  `../rolnopol/api`, `../rolnopol/public/js` or a curl call. The plan was wrong about these before.
+- A known app defect is pinned with an `issue` annotation and listed in the README's
+  "Known application defect" section.
+
+## 4. Review the commits and the PR
+
+- Conventional Commits (`feat(scope):`, `test(api|ui|mocked|unit):`, `fix`, `chore`, `ci`, `docs`,
+  `refactor`), one logical change each, attribution trailer present.
+- Branch named `feat/…`, `test/…`, `fix/…`, `ci/…`, `docs/…`; one feature per PR.
+- No `.env.local`, tokens or other secrets in the diff (`git diff <base>... --stat` plus a look at any
+  env file). README and CLAUDE.md files updated when behaviour, commands or rules changed.
+- Never merge: the repository owner does.
+
+## 5. Report
+
+Use this structure, for a single change or per PR in a stack (bottom to top):
+
+```
+## <PR #n / branch> — <title>
+Verdict: READY | READY AFTER FIXES | NOT READY
+Evidence: gate ok/fail · unit n/n · api/ui/mocked n/n ×3 · CI pass/pending/none
+Findings:
+- [blocker|should-fix|nit] path:line — what is wrong, why it matters, the fix
+```
+
+Blocker: wrong behaviour, a failing or flaky test, a broken rule that will cost later (literal data
+against the real DB, missing cleanup, leaked secret). Should-fix: maintainability or clarity that is
+cheap now. Nit: taste. End with a merge plan: order, merge method, and anything to do first.
+For a stack, say how it should be merged (see `references/stacked-prs.md`).
