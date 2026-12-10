@@ -1,0 +1,49 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parse } from 'dotenv';
+import { z } from 'zod';
+
+const ENV_NAMES = ['local', 'ci', 'staging'] as const;
+const KEYS = ['BASE_URL', 'API_BASE_URL', 'START_APP', 'APP_DIR', 'WORKERS'] as const;
+
+/** `z.coerce.boolean()` treats "false" as true, so parse the literal strings explicitly. */
+const booleanFromString = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0', ''])])
+  .transform((v) => v === true || v === 'true' || v === '1');
+
+const schema = z
+  .object({
+    TEST_ENV: z.enum(ENV_NAMES),
+    BASE_URL: z.url(),
+    API_BASE_URL: z.url().optional(),
+    START_APP: booleanFromString.default(false),
+    APP_DIR: z.string().min(1).default('../rolnopol'),
+    WORKERS: z.coerce.number().int().positive().optional(),
+  })
+  .transform((e) => ({ ...e, API_BASE_URL: e.API_BASE_URL ?? e.BASE_URL }));
+
+export type Env = z.infer<typeof schema>;
+
+const DEFAULTS = { BASE_URL: 'http://localhost:3000' };
+
+/**
+ * Builds the test environment from defaults < `.env.<name>` < `process.env`.
+ * Pure: reads the file but never mutates `process.env`.
+ */
+export function loadEnv(name: string = process.env.TEST_ENV ?? 'local', dir: string = process.cwd()): Env {
+  const file = resolve(dir, `.env.${name}`);
+  const fromFile = existsSync(file) ? parse(readFileSync(file)) : {};
+  const fromProcess = Object.fromEntries(
+    KEYS.filter((k) => process.env[k] !== undefined && process.env[k] !== '').map((k) => [k, process.env[k]]),
+  );
+  const merged = { ...DEFAULTS, ...fromFile, ...fromProcess, TEST_ENV: name };
+
+  const result = schema.safeParse(merged);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => `${i.path.join('.')} – ${i.message}`).join('; ');
+    throw new Error(`Invalid test env "${name}": ${issues}`);
+  }
+  return result.data;
+}
+
+export const env: Env = loadEnv();
