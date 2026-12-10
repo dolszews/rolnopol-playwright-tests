@@ -1,19 +1,33 @@
 import type { Page, Route } from '@playwright/test';
 import type { ApiEnvelope } from '../api/models';
 
+/**
+ * `"/api/v1/fields"` answers every method on that path; `"POST /api/v1/fields"` answers only POST
+ * (other methods fall through to the next mock or the unmocked-call guard). Query strings and a
+ * trailing slash are ignored.
+ */
+export type MockTarget = string;
+
 export interface MockApi {
-  /** Answer `path` (any method, any query string) with `{ success: true, data: body }`. */
-  json(path: string, body: unknown, status?: number): Promise<void>;
-  /** Answer `path` with `{ success: false, error: message }` and the given status. */
-  error(path: string, status: number, message?: string): Promise<void>;
-  /** Answer `path` with `body` as-is, for the few endpoints that skip the envelope. */
-  raw(path: string, body: unknown, status?: number): Promise<void>;
+  /** Answer `target` with `{ success: true, data: body }`. */
+  json(target: MockTarget, body: unknown, status?: number): Promise<void>;
+  /** Answer `target` with `{ success: false, error: message }` and the given status. */
+  error(target: MockTarget, status: number, message?: string): Promise<void>;
+  /** Answer `target` with `body` as-is, for the few endpoints that skip the envelope. */
+  raw(target: MockTarget, body: unknown, status?: number): Promise<void>;
   /** `"<METHOD> <path>"` of every API call that reached no mock (each was aborted). */
   readonly unmockedCalls: string[];
+  /** `"<METHOD> <path> <status>"` of every API call a mock answered, in order. */
+  readonly servedCalls: string[];
 }
 
-function envelope<T>(fields: Omit<ApiEnvelope<T>, 'timestamp'>): ApiEnvelope<T> {
-  return { ...fields, timestamp: new Date().toISOString() };
+const withoutTrailingSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+$/, '') : path);
+
+function parseTarget(target: MockTarget): { method?: string; path: string } {
+  const [first, second] = target.trim().split(/\s+/);
+  return second === undefined
+    ? { path: withoutTrailingSlash(first!) }
+    : { method: first!.toUpperCase(), path: withoutTrailingSlash(second) };
 }
 
 const isApiPath = (url: URL): boolean => url.pathname.startsWith('/api/');
@@ -28,6 +42,7 @@ const isApiPath = (url: URL): boolean => url.pathname.startsWith('/api/');
 export async function mockApi(page: Page): Promise<MockApi> {
   const context = page.context();
   const unmockedCalls: string[] = [];
+  const servedCalls: string[] = [];
 
   await context.route(isApiPath, async (route: Route) => {
     const request = route.request();
@@ -35,18 +50,33 @@ export async function mockApi(page: Page): Promise<MockApi> {
     await route.abort('blockedbyclient');
   });
 
-  const fulfill = async (path: string, status: number, payload: unknown): Promise<void> => {
+  /** `payload` is built per request, so envelope timestamps are the time each response was served. */
+  const fulfill = async (target: MockTarget, status: number, payload: () => unknown): Promise<void> => {
+    const { method, path } = parseTarget(target);
     await context.route(
-      (url) => url.pathname === path,
-      (route) => route.fulfill({ status, json: payload }),
+      (url) => withoutTrailingSlash(url.pathname) === path,
+      async (route) => {
+        const request = route.request();
+        if (method && request.method() !== method) return route.fallback();
+        servedCalls.push(`${request.method()} ${new URL(request.url()).pathname} ${status}`);
+        await route.fulfill({ status, json: payload() });
+      },
     );
   };
 
+  const envelope =
+    <T>(fields: Omit<ApiEnvelope<T>, 'timestamp'>) =>
+    (): ApiEnvelope<T> => ({
+      ...fields,
+      timestamp: new Date().toISOString(),
+    });
+
   return {
     unmockedCalls,
-    json: (path, body, status = 200) => fulfill(path, status, envelope({ success: true, data: body })),
-    raw: (path, body, status = 200) => fulfill(path, status, body),
-    error: (path, status, message = 'Mocked error') =>
-      fulfill(path, status, envelope({ success: false, error: message })),
+    servedCalls,
+    json: (target, body, status = 200) => fulfill(target, status, envelope({ success: true, data: body })),
+    raw: (target, body, status = 200) => fulfill(target, status, () => body),
+    error: (target, status, message = 'Mocked error') =>
+      fulfill(target, status, envelope({ success: false, error: message })),
   };
 }

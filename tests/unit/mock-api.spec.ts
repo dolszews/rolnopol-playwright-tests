@@ -11,11 +11,14 @@ async function openBlankApp(page: Page): Promise<void> {
   await page.goto(`${ORIGIN}/`);
 }
 
-function fetchJson(page: Page, path: string): Promise<{ status: number; body: unknown }> {
-  return page.evaluate(async (url) => {
-    const res = await fetch(url);
-    return { status: res.status, body: (await res.json()) as unknown };
-  }, `${ORIGIN}${path}`);
+function fetchJson(page: Page, path: string, method = 'GET'): Promise<{ status: number; body: unknown }> {
+  return page.evaluate(
+    async ([url, verb]) => {
+      const res = await fetch(url, { method: verb });
+      return { status: res.status, body: (await res.json()) as unknown };
+    },
+    [`${ORIGIN}${path}`, method] as const,
+  );
 }
 
 test.describe('mockApi', () => {
@@ -62,6 +65,53 @@ test.describe('mockApi', () => {
 
     expect(res.body).toEqual({ version: 'mock' });
     expect(api.unmockedCalls).toEqual([]);
+  });
+
+  test('a mock keyed "<METHOD> <path>" answers only that method; others reach the guard', async ({
+    page,
+  }) => {
+    const api = await mockApi(page);
+    await api.json('POST /api/v1/fields', { id: 7 }, 201);
+    await openBlankApp(page);
+
+    const created = await fetchJson(page, '/api/v1/fields', 'POST');
+    await expect(fetchJson(page, '/api/v1/fields')).rejects.toThrow(/Failed to fetch/);
+
+    expect(created).toMatchObject({ status: 201, body: { success: true, data: { id: 7 } } });
+    expect(api.unmockedCalls).toEqual(['GET /api/v1/fields']);
+  });
+
+  test('matches a path with or without a trailing slash', async ({ page }) => {
+    const api = await mockApi(page);
+    await api.json('/api/v1/fields', []);
+    await openBlankApp(page);
+
+    const res = await fetchJson(page, '/api/v1/fields/');
+
+    expect(res.body).toMatchObject({ success: true, data: [] });
+    expect(api.unmockedCalls).toEqual([]);
+  });
+
+  test('stamps each response with the time it was served', async ({ page }) => {
+    const api = await mockApi(page);
+    await api.json('/api/v1/fields', []);
+    await openBlankApp(page);
+
+    const first = (await fetchJson(page, '/api/v1/fields')).body as { timestamp: string };
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const second = (await fetchJson(page, '/api/v1/fields')).body as { timestamp: string };
+
+    expect(Date.parse(second.timestamp)).toBeGreaterThan(Date.parse(first.timestamp));
+  });
+
+  test('records every served call with its status', async ({ page }) => {
+    const api = await mockApi(page);
+    await api.error('/api/v1/fields', 500);
+    await openBlankApp(page);
+
+    await fetchJson(page, '/api/v1/fields?page=1');
+
+    expect(api.servedCalls).toEqual(['GET /api/v1/fields 500']);
   });
 
   test('records and blocks an unmocked API call', async ({ page }) => {
