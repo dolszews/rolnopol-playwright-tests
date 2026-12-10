@@ -30,6 +30,7 @@ const states: FieldsApiState[] = [
     arrange: (api) => api.json(API_ROUTES.fields, []),
     assert: async (page) => {
       await expect(page.emptyState).toBeVisible();
+      // One row, not zero: the app renders the "No fields found." message as a list item.
       await expect(page.fieldRows).toHaveCount(1);
     },
   },
