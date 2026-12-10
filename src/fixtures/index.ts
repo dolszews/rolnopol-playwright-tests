@@ -2,9 +2,19 @@ import { test as base, expect } from '@playwright/test';
 import { AuthApi } from '../api/AuthApi';
 import { FieldsApi } from '../api/FieldsApi';
 import type { NewUser, User } from '../api/models';
+import { seedUiSession } from '../auth/session';
 import { buildUser } from '../data/factories/user.factory';
+import { FieldsPage } from '../pages/FieldsPage';
+import { LoginPage } from '../pages/LoginPage';
+import { ProfilePage } from '../pages/ProfilePage';
+import { RegisterPage } from '../pages/RegisterPage';
 
 export type RegisteredUser = NewUser & { token: string; id: User['id'] };
+
+/** Users created outside the API fixtures (e.g. through the UI), deleted after the test. */
+export interface UserCleanup {
+  track(user: Pick<NewUser, 'email' | 'password'>): void;
+}
 
 interface Fixtures {
   authApi: AuthApi;
@@ -16,6 +26,12 @@ interface Fixtures {
   fieldsApi: FieldsApi;
   /** Fields API without a token, for authorization checks. */
   anonymousFieldsApi: FieldsApi;
+  cleanupUsers: UserCleanup;
+  registerPage: RegisterPage;
+  loginPage: LoginPage;
+  profilePage: ProfilePage;
+  /** Fields page with the browser already logged in as `registeredUser`. */
+  fieldsPage: FieldsPage;
 }
 
 export const test = base.extend<Fixtures>({
@@ -45,6 +61,36 @@ export const test = base.extend<Fixtures>({
 
   anonymousFieldsApi: async ({ request }, use) => {
     await use(new FieldsApi(request));
+  },
+
+  cleanupUsers: async ({ authApi }, use) => {
+    const tracked: Pick<NewUser, 'email' | 'password'>[] = [];
+    await use({ track: (user) => tracked.push(user) });
+
+    for (const { email, password } of tracked) {
+      const login = await authApi.login(email, password);
+      // The test may have failed before the user was created; nothing to delete then.
+      if (login.status !== 200 || !login.body.data) continue;
+      const cleanup = await authApi.deleteProfile(login.body.data.token);
+      expect(cleanup.status, `cleanup of ${email}`).toBe(200);
+    }
+  },
+
+  registerPage: async ({ page }, use) => {
+    await use(new RegisterPage(page));
+  },
+
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
+  },
+
+  profilePage: async ({ page }, use) => {
+    await use(new ProfilePage(page));
+  },
+
+  fieldsPage: async ({ page, context, apiToken, baseURL }, use) => {
+    await seedUiSession(context, apiToken, baseURL!);
+    await use(new FieldsPage(page));
   },
 });
 
