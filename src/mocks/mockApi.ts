@@ -1,0 +1,47 @@
+import type { Page, Route } from '@playwright/test';
+import type { ApiEnvelope } from '../api/models';
+
+export interface MockApi {
+  /** Answer `path` (any method, any query string) with `{ success: true, data: body }`. */
+  json(path: string, body: unknown, status?: number): Promise<void>;
+  /** Answer `path` with `{ success: false, error: message }` and the given status. */
+  error(path: string, status: number, message?: string): Promise<void>;
+  /** `"<METHOD> <path>"` of every API call that reached no mock (each was aborted). */
+  readonly unmockedCalls: string[];
+}
+
+function envelope<T>(fields: Omit<ApiEnvelope<T>, 'timestamp'>): ApiEnvelope<T> {
+  return { ...fields, timestamp: new Date().toISOString() };
+}
+
+const isApiPath = (url: URL): boolean => url.pathname.startsWith('/api/');
+
+/**
+ * Mocks the Rolnopol API for one page. A catch-all route is registered first;
+ * Playwright tries routes last-registered-first, so mocks added later win and
+ * anything left over is recorded in `unmockedCalls` and aborted, never sent
+ * to a real backend.
+ */
+export async function mockApi(page: Page): Promise<MockApi> {
+  const unmockedCalls: string[] = [];
+
+  await page.route(isApiPath, async (route: Route) => {
+    const request = route.request();
+    unmockedCalls.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    await route.abort('blockedbyclient');
+  });
+
+  const fulfill = async (path: string, status: number, payload: ApiEnvelope<unknown>): Promise<void> => {
+    await page.route(
+      (url) => url.pathname === path,
+      (route) => route.fulfill({ status, json: payload }),
+    );
+  };
+
+  return {
+    unmockedCalls,
+    json: (path, body, status = 200) => fulfill(path, status, envelope({ success: true, data: body })),
+    error: (path, status, message = 'Mocked error') =>
+      fulfill(path, status, envelope({ success: false, error: message })),
+  };
+}
