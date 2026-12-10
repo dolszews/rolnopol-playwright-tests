@@ -86,15 +86,17 @@ Requirements: **Node 22+** (see `.nvmrc`) and a Rolnopol instance.
 ```bash
 # 1. Rolnopol (once), next to this repo
 git clone https://github.com/jaktestowac/rolnopol ../rolnopol
-cd ../rolnopol && npm install && npm start   # http://localhost:3000
-cd -
+(cd ../rolnopol && npm install && cp .env.example .env)
 
-# 2. This framework
+# 2. Start it in a separate terminal (it keeps running): http://localhost:3000
+#    cd ../rolnopol && npm start
+
+# 3. This framework
 npm ci
 npx playwright install chromium
 cp .env.example .env                         # optional: defaults already point at localhost:3000
 
-# 3. Run
+# 4. Run
 npm test
 ```
 
@@ -157,7 +159,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 ### Known application defect (found by Test 5)
 
 On a failed load (HTTP 500), the fields page shows **"No fields found."** instead of an error.
-`StaffFieldsMain.init()` calls `_renderFieldsPage()` after `_loadFields()` (Rolnopol v1.128.0,
+`StaffFieldsMainPage.init()` calls `_renderFieldsPage()` after `_loadFields()` (Rolnopol v1.128.0,
 `public/js/pages/staff-fields-main.js:43`), which overwrites the error message, so a farmer is told they have
 no fields when the data couldn't be loaded. The `error` case **pins the current behaviour** (empty state
 shown, no error message) and carries the defect as an `issue` annotation, which appears in the HTML report.
@@ -171,6 +173,11 @@ or the unmocked-call guard firing, so the case would stop guarding anything.
 
 The environment is chosen with `TEST_ENV` (`local` by default; `ci` and `staging` are also allowed). Values
 are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell environment** and validated before any test runs.
+
+- `TEST_ENV` itself must come from the shell: a `TEST_ENV=` line inside `.env` is ignored, and the run still
+  loads `.env.local`.
+- `.env` is read by **every** run, unit tests included, so an invalid value there (e.g. `BASE_URL` without
+  `http://`) stops even `npm run test:unit` with "Invalid test env".
 
 | Variable       | Default                      | Meaning                                                  |
 | -------------- | ---------------------------- | -------------------------------------------------------- |
@@ -210,6 +217,9 @@ land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/e
   fresh checkout.
 - **Auth rate limiting:** Rolnopol rate-limits its auth endpoints. Normal runs are far below the limit;
   very high `--repeat-each` × workers loops against one instance can hit it.
+- **Windows line endings:** `.gitattributes` forces LF, which Prettier requires. A Windows clone made before
+  `.gitattributes` was added still has CRLF files and fails `format:check`; check them out again with
+  `git rm --cached -r . && git reset --hard` (this discards uncommitted changes), or clone again.
 - **Fields page selectors use ids**, because the page has no `data-testid` attributes. They are kept in
   `FieldsPage` only. `FieldsPage.goto()` waits for the page's whole init sequence (signalled by the animals
   list), since the page re-renders the field list during loading.
