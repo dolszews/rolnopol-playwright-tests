@@ -60,4 +60,6 @@ from `@src/fixtures`, never from `@playwright/test` (unit self-tests are the exc
   `VAR=x cmd`.
 - **ESM project** (`"type": "module"`, faker v10 is ESM-only): use `import`, and avoid `__dirname` (use
   `import.meta.dirname`).
-- TypeScript 6: no `baseUrl` in tsconfig; path aliases `@src/*` and `@config/*` are relative.
+- TypeScript 7 does the type check (`typescript-7` package). The `typescript` package is the 6.0 compatibility
+  build, kept because typescript-eslint needs the 6.0 API. Use `npm run typecheck`: bare `npx tsc` runs 6.0.
+- No `baseUrl` in tsconfig; path aliases `@src/*` and `@config/*` are relative.
