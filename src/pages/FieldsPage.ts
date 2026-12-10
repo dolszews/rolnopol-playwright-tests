@@ -22,10 +22,22 @@ export class FieldsPage extends BasePage {
   /** Generic message the page shows when loading throws (network error or 5xx). */
   readonly loadError: Locator = this.listMessage('Error loading fields.');
 
-  /** Opens the page and waits until its init sequence has finished rendering. */
+  /**
+   * Opens the page and waits until its init sequence has finished rendering. Without a valid session
+   * the app redirects to login; that is reported as such instead of as a missing list.
+   */
   override async goto(): Promise<void> {
     await super.goto();
-    await this.waitUntilLoaded();
+    try {
+      await this.waitUntilLoaded();
+    } catch (error) {
+      if (this.isCurrentUrl(new URL(this.page.url()))) throw error;
+      throw new Error(
+        `Fields page redirected to ${this.page.url()}: not logged in, the seeded session was not applied ` +
+          '(check that BASE_URL matches where the app is served)',
+        { cause: error },
+      );
+    }
   }
 
   /**
@@ -50,13 +62,18 @@ export class FieldsPage extends BasePage {
    * - The click handler awaits the districts lookup and only then focuses the name input; typing
    *   before that lets the focus jump back mid-fill (the area ends up in the name). The focus is
    *   the handler's last step, so wait for it.
+   * Every wait is bounded (the config sets no action or toPass timeout), so a broken flow fails with
+   * a message about the modal instead of a bare test timeout. The focus wait allows for the handler's
+   * two sequential districts calls.
    */
   async openAddFieldModal(): Promise<void> {
     await expect(async () => {
-      await this.openAddFieldButton.click();
+      await this.openAddFieldButton.click({ timeout: 1_000 });
       await expect(this.addFieldForm).toBeVisible({ timeout: 1_000 });
-    }).toPass();
-    await expect(this.nameInput).toBeFocused();
+    }, 'add-field modal did not open').toPass({ timeout: 10_000 });
+    await expect(this.nameInput, 'add-field modal never focused the name input').toBeFocused({
+      timeout: 10_000,
+    });
   }
 
   fieldRow(name: string): Locator {
