@@ -2,8 +2,9 @@ import { buildUser } from '@src/data/factories/user.factory';
 import { expect, test } from '@src/fixtures';
 
 test.describe('Authentication API', () => {
-  test('new farmer can register and log in @api', async ({ authApi }) => {
+  test('new farmer can register and log in @api', async ({ authApi, cleanupUsers }) => {
     const user = buildUser();
+    cleanupUsers.track(user);
 
     const registration = await authApi.register(user);
     expect(registration.status).toBe(201);
@@ -17,8 +18,6 @@ test.describe('Authentication API', () => {
     expect(login.status).toBe(200);
     expect(login.body.success).toBe(true);
     expect(login.body.data?.token).toEqual(expect.any(String));
-
-    await authApi.deleteProfile(login.body.data!.token);
   });
 
   test('login with a wrong password is rejected @api', async ({ authApi, registeredUser }) => {
