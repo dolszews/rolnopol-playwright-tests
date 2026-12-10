@@ -13,11 +13,13 @@ test.describe('Fields API', () => {
 
     const updated = await fieldsApi.update(id, { area: field.area + 1 });
     expect(updated.status).toBe(200);
+    expect(updated.body.data).toMatchObject({ id, area: field.area + 1 });
     expect((await fieldsApi.findByName(field.name))?.area).toBe(field.area + 1);
 
     const removed = await fieldsApi.remove(id);
     expect(removed.status).toBe(200);
-    // There is no GET /fields/:id, so absence is checked on the list.
+    // DELETE answers 200 "field deleted" even when nothing matched, so only the list proves the
+    // deletion. There is no GET /fields/:id, so absence is checked there.
     expect(await fieldsApi.findByName(field.name)).toBeUndefined();
   });
 
