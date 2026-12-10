@@ -12,7 +12,7 @@ interface FieldsApiState {
   /** Known app defect: the case asserts current behaviour and is annotated with the issue in the report. */
   knownBug?: string;
   arrange: (api: MockApi) => Promise<void>;
-  assert: (page: FieldsPage) => Promise<void>;
+  assert: (page: FieldsPage, api: MockApi) => Promise<void>;
 }
 
 const states: FieldsApiState[] = [
@@ -37,15 +37,17 @@ const states: FieldsApiState[] = [
   {
     state: 'error',
     knownBug:
-      'Rolnopol v1.128.0: StaffFieldsMain.init() re-renders the field list after a failed load ' +
+      'Rolnopol v1.128.0: StaffFieldsMainPage.init() re-renders the field list after a failed load ' +
       '(public/js/pages/staff-fields-main.js:43), replacing the error with "No fields found."',
     // Only the status matters: the app hides the server's message on 5xx.
     arrange: (api) => api.error(API_ROUTES.fields, 500),
     // Pins the CURRENT (buggy) behaviour, so every other check (page load, unmocked-call guard) stays strict.
     // Expected once fixed: loadError visible. This assertion then fails, the signal to flip it.
-    assert: async (page) => {
+    assert: async (page, api) => {
       await expect(page.emptyState).toBeVisible();
       await expect(page.loadError).toBeHidden();
+      // The visible state equals "empty", so prove the page really got the 500.
+      expect(api.servedCalls).toContain(`GET ${API_ROUTES.fields} 500`);
     },
   },
 ];
@@ -63,7 +65,7 @@ test.describe('Fields page on a mocked API', () => {
 
         await page.goto();
 
-        await assert(page);
+        await assert(page, api);
       },
     );
   }
