@@ -9,6 +9,9 @@ export abstract class BasePage {
 
   constructor(readonly page: Page) {}
 
+  /** Exact match on this page's path, for `expect(page).toHaveURL(po.isCurrentUrl)` (no regex wildcards). */
+  readonly isCurrentUrl = (url: URL): boolean => url.pathname === this.path;
+
   /** Toast rendered by the app's shared notification component (role="alert"). */
   notification(text: string | RegExp): Locator {
     return this.page.getByRole('alert').filter({ hasText: text });

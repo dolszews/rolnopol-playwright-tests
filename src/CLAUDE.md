@@ -39,6 +39,8 @@
 ## Fixtures
 
 - Teardown must undo what setup created and **assert** the undo worked (e.g. delete user → 200).
+- `mockApi(page)` routes on the whole browser context (popups included); the `mocked` project blocks service
+  workers, whose requests would bypass routing.
 - Mocked-page fixtures: seed a fake session, call `mockApi(page)` **before** any navigation, install
   defaults, and assert `api.unmockedCalls` is empty in teardown.
 - To find which calls a new page makes, run it with the guard and no defaults: the teardown failure lists

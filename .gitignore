@@ -4,6 +4,7 @@ playwright-report/
 blob-report/
 all-blob-reports/
 playwright/.cache/
+.env
 .env.local
 .env.*.local
 .superpowers/

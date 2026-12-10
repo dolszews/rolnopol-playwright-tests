@@ -4,6 +4,7 @@ import { FieldsApi } from '../api/FieldsApi';
 import type { NewUser, User } from '../api/models';
 import { seedUiSession } from '../auth/session';
 import { buildUser } from '../data/factories/user.factory';
+import { deleteTrackedUser } from './cleanup';
 import { mockFieldsPageDefaults } from '../mocks/fieldsPageDefaults';
 import { type MockApi, mockApi } from '../mocks/mockApi';
 import { FieldsPage } from '../pages/FieldsPage';
@@ -74,13 +75,7 @@ export const test = base.extend<Fixtures>({
     const tracked: Pick<NewUser, 'email' | 'password'>[] = [];
     await use({ track: (user) => tracked.push(user) });
 
-    for (const { email, password } of tracked) {
-      const login = await authApi.login(email, password);
-      // The test may have failed before the user was created; nothing to delete then.
-      if (login.status !== 200 || !login.body.data) continue;
-      const cleanup = await authApi.deleteProfile(login.body.data.token);
-      expect(cleanup.status, `cleanup of ${email}`).toBe(200);
-    }
+    for (const user of tracked) await deleteTrackedUser(authApi, user);
   },
 
   registerPage: async ({ page }, use) => {

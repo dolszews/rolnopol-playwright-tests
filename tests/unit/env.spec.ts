@@ -10,20 +10,12 @@ function dirWith(files: Record<string, string> = {}): string {
   return dir;
 }
 
-function withProcessEnv(key: string, value: string, fn: () => void): void {
-  const previous = process.env[key];
-  process.env[key] = value;
-  try {
-    fn();
-  } finally {
-    if (previous === undefined) delete process.env[key];
-    else process.env[key] = previous;
-  }
-}
+/** Tests pass their own variables, so values exported in the developer's shell cannot leak in. */
+const NO_SHELL_VARS = {};
 
 test.describe('loadEnv', () => {
   test('falls back to local defaults when no env file exists', () => {
-    const env = loadEnv('local', dirWith());
+    const env = loadEnv('local', dirWith(), NO_SHELL_VARS);
     expect(env.TEST_ENV).toBe('local');
     expect(env.BASE_URL).toBe('http://localhost:3000');
     expect(env.API_BASE_URL).toBe(env.BASE_URL);
@@ -32,7 +24,7 @@ test.describe('loadEnv', () => {
 
   test('reads values from .env.<name>', () => {
     const dir = dirWith({ '.env.staging': 'BASE_URL=https://staging.example.com\nSTART_APP=false\n' });
-    const env = loadEnv('staging', dir);
+    const env = loadEnv('staging', dir, NO_SHELL_VARS);
     expect(env.BASE_URL).toBe('https://staging.example.com');
     expect(env.API_BASE_URL).toBe('https://staging.example.com');
   });
@@ -41,26 +33,40 @@ test.describe('loadEnv', () => {
     const dir = dirWith({
       '.env.staging': 'BASE_URL=https://staging.example.com/\nAPI_BASE_URL=https://api.example.com//\n',
     });
-    const env = loadEnv('staging', dir);
+    const env = loadEnv('staging', dir, NO_SHELL_VARS);
     expect(env.BASE_URL).toBe('https://staging.example.com');
     expect(env.API_BASE_URL).toBe('https://api.example.com');
   });
 
   test('rejects an invalid BASE_URL with a readable message', () => {
     const dir = dirWith({ '.env.ci': 'BASE_URL=not-a-url\n' });
-    expect(() => loadEnv('ci', dir)).toThrow(/Invalid test env "ci".*BASE_URL/);
+    expect(() => loadEnv('ci', dir, NO_SHELL_VARS)).toThrow(/Invalid test env "ci".*BASE_URL/);
   });
 
   test('process.env overrides file values', () => {
     const dir = dirWith({ '.env.local': 'BASE_URL=http://from-file:3000\n' });
-    withProcessEnv('BASE_URL', 'http://from-process:4000', () => {
-      expect(loadEnv('local', dir).BASE_URL).toBe('http://from-process:4000');
+    const env = loadEnv('local', dir, { BASE_URL: 'http://from-process:4000' });
+    expect(env.BASE_URL).toBe('http://from-process:4000');
+  });
+
+  test('reads a plain .env as the base layer', () => {
+    const dir = dirWith({ '.env': 'BASE_URL=http://from-dot-env:3000\n' });
+    expect(loadEnv('local', dir, NO_SHELL_VARS).BASE_URL).toBe('http://from-dot-env:3000');
+  });
+
+  test('.env.<name> overrides the plain .env', () => {
+    const dir = dirWith({
+      '.env': 'BASE_URL=http://from-dot-env:3000\nWORKERS=5\n',
+      '.env.local': 'BASE_URL=http://from-local:3000\n',
     });
+    const env = loadEnv('local', dir, NO_SHELL_VARS);
+    expect(env.BASE_URL).toBe('http://from-local:3000');
+    expect(env.WORKERS).toBe(5);
   });
 
   test('parses START_APP and WORKERS from strings', () => {
     const dir = dirWith({ '.env.ci': 'START_APP=true\nWORKERS=3\n' });
-    const env = loadEnv('ci', dir);
+    const env = loadEnv('ci', dir, NO_SHELL_VARS);
     expect(env.START_APP).toBe(true);
     expect(env.WORKERS).toBe(3);
   });

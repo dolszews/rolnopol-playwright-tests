@@ -21,7 +21,9 @@ test.describe('Authentication API', () => {
   });
 
   test('login with a wrong password is rejected @api', async ({ authApi, registeredUser }) => {
-    const res = await authApi.login(registeredUser.email, 'Wrong-password-1');
+    const wrongPassword = `${registeredUser.password}-wrong`;
+
+    const res = await authApi.login(registeredUser.email, wrongPassword);
 
     expect(res.status).toBe(401);
     expect(res.body).toMatchObject({ success: false, error: 'Invalid credentials' });

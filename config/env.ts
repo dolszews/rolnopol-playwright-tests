@@ -30,16 +30,28 @@ export type Env = z.infer<typeof schema>;
 const DEFAULTS = { BASE_URL: 'http://localhost:3000' };
 
 /**
- * Builds the test environment from defaults < `.env.<name>` < `process.env`.
- * Pure: reads the file but never mutates `process.env`.
+ * Builds the test environment from defaults < `.env` < `.env.<name>` < shell variables.
+ * Reads the files but never mutates `process.env`. `shell` is injectable so tests stay hermetic.
  */
-export function loadEnv(name: string = process.env.TEST_ENV ?? 'local', dir: string = process.cwd()): Env {
-  const file = resolve(dir, `.env.${name}`);
-  const fromFile = existsSync(file) ? parse(readFileSync(file)) : {};
+export function loadEnv(
+  name: string = process.env.TEST_ENV ?? 'local',
+  dir: string = process.cwd(),
+  shell: NodeJS.ProcessEnv = process.env,
+): Env {
+  const readFile = (fileName: string): Record<string, string> => {
+    const file = resolve(dir, fileName);
+    return existsSync(file) ? parse(readFileSync(file)) : {};
+  };
   const fromProcess = Object.fromEntries(
-    KEYS.filter((k) => process.env[k] !== undefined && process.env[k] !== '').map((k) => [k, process.env[k]]),
+    KEYS.filter((k) => shell[k] !== undefined && shell[k] !== '').map((k) => [k, shell[k]]),
   );
-  const merged = { ...DEFAULTS, ...fromFile, ...fromProcess, TEST_ENV: name };
+  const merged = {
+    ...DEFAULTS,
+    ...readFile('.env'),
+    ...readFile(`.env.${name}`),
+    ...fromProcess,
+    TEST_ENV: name,
+  };
 
   const result = schema.safeParse(merged);
   if (!result.success) {
