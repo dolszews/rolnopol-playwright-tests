@@ -5,8 +5,9 @@ blob-report/
 all-blob-reports/
 playwright/.cache/
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.ci
 .superpowers/
 .vscode/
 docs/superpowers/
