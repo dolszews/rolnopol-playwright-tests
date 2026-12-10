@@ -37,7 +37,7 @@ const states: FieldsApiState[] = [
   {
     state: 'error',
     knownBug:
-      'Rolnopol v1.128.0: StaffFieldsMain.init() re-renders the field list after a failed load ' +
+      'Rolnopol v1.128.0: StaffFieldsMainPage.init() re-renders the field list after a failed load ' +
       '(public/js/pages/staff-fields-main.js:43), replacing the error with "No fields found."',
     // Only the status matters: the app hides the server's message on 5xx.
     arrange: (api) => api.error(API_ROUTES.fields, 500),
