@@ -13,7 +13,12 @@ A spec reads like the business scenario it covers. Everything technical comes fr
 - Every entity a test creates must be removed:
   - API users come from `registeredUser` (deleted in teardown).
   - Users created another way (UI, direct `authApi.register`) are passed to `cleanupUsers.track(user)`
-    **right after** `buildUser()`, before any assertion can fail.
+    **right after** `buildUser()`, before any assertion can fail. Once the test has the user's token,
+    call `track(user, token)` again: cleanup then deletes with it and skips a rate-limited login.
+    Cleanup treats login 401 and 400 "Validation failed" as "never created"; anything else that blocks the
+    delete fails the test, after every tracked user has been tried.
+  - Entities owned by `registeredUser` (fields, staff, animals) need no cleanup of their own: Rolnopol
+    deletes them with the user (`ResourceService.cascadeDelete`).
 - Assert on what the test created (unique name/id), never on list length or position. Exception: mocked
   tests, where the data is fully controlled.
 - No `waitForTimeout`, no `force: true`, no `test.only` (lint and CI forbid them). Wait with web-first
