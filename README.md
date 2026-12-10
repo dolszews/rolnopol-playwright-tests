@@ -111,7 +111,7 @@ pointing at the checkout, default `../rolnopol`).
 | `npm run report`                  | Open the last HTML report                                                      |
 | `npm run lint` / `lint:fix`       | ESLint                                                                         |
 | `npm run format` / `format:check` | Prettier                                                                       |
-| `npm run typecheck`               | `tsc --noEmit`                                                                 |
+| `npm run typecheck`               | `tsc --noEmit` (TypeScript 7)                                                  |
 
 Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 --workers=4`,
 `npm run test:ui -- --headed`, `npm test -- --grep @mocked`.
