@@ -1,0 +1,43 @@
+# Writing specs (tests/)
+
+A spec reads like the business scenario it covers. Everything technical comes from fixtures.
+
+## Rules
+
+- Import `test`, `expect` from `@src/fixtures`. If a spec needs something new (client, page, data), add a
+  fixture in `src/fixtures/index.ts` instead of building it in the spec or in `beforeEach`.
+- No selectors, no `page.locator(...)`, no URL paths: use page objects and `API_ROUTES`/`UI_ROUTES`.
+- No literal test data: build it with `buildUser()` / `buildField()` (pass overrides if a value matters).
+  Expected app messages (e.g. `'Invalid credentials'`) are assertions, so they may stay in the spec.
+- Tag every test with its layer in the title: `@api`, `@ui`, `@mocked`.
+- Every entity a test creates must be removed:
+  - API users come from `registeredUser` (deleted in teardown).
+  - Users created another way (UI, direct `authApi.register`) are passed to `cleanupUsers.track(user)`
+    **right after** `buildUser()`, before any assertion can fail.
+- Assert on what the test created (unique name/id), never on list length or position. Exception: mocked
+  tests, where the data is fully controlled.
+- No `waitForTimeout`, no `force: true`, no `test.only` (lint and CI forbid them). Wait with web-first
+  assertions (`await expect(locator).toBeVisible()`).
+- No `test.fail()` for known app bugs: pin the current behaviour and add an `issue` annotation.
+
+## Folders and projects
+
+| Folder    | Project       | Needs the app             |
+| --------- | ------------- | ------------------------- |
+| `api/`    | `api`         | yes                       |
+| `ui/`     | `ui-chromium` | yes                       |
+| `mocked/` | `mocked`      | static files only         |
+| `unit/`   | `unit`        | no (framework self-tests) |
+
+`unit/` tests the framework itself (env loader, factories, mock helper, health check). Change those
+tests first whenever you change the matching `src/` or `config/` code.
+
+## Mocked specs
+
+- Use the `mockedFieldsPage` fixture (or a similar one for a new page). It seeds a fake session, installs
+  neutral defaults for every call the page makes on load, and **fails the test if any `/api` call was left
+  unmocked**.
+- Override only the endpoint the case is about: `api.json(path, data)`, `api.error(path, status, msg)`,
+  `api.raw(path, body)` (for endpoints that answer without the `{ success, data }` envelope).
+- Parameterized cases put their expectations in an `assert` callback (ESLint knows `assert` counts as an
+  assertion).
