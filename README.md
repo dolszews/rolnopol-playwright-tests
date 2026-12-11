@@ -49,9 +49,11 @@ Specs contain no selectors, no raw HTTP paths and no hard-coded test data, so a 
 scenario it covers. When the UI changes, the page object changes; when an endpoint moves, `src/config/routes.ts`
 changes. Specs stay as they are.
 
-**Fixtures instead of `beforeEach`.** Everything a test needs is a typed fixture in `src/fixtures/index.ts`
-(`authApi`, `fieldsApi`, `registeredUser`, `fieldsPage`, `mockedFieldsPage`…). A test asks for what it needs
-by name, and Playwright builds only that and tears it down afterwards.
+**Fixtures instead of `beforeEach`.** Everything a test needs is a typed fixture (`authApi`, `fieldsApi`,
+`registeredUser`, `loggedInFieldsPage`, `mockedFieldsPage`…). A test asks for what it needs by name, and Playwright
+builds only that and tears it down afterwards. Fixtures are kept in one file per layer (`api`, `ui`, `mocked`);
+the UI fixtures extend the API ones, since a logged-in page needs a registered user, and `src/fixtures/index.ts`
+merges them with `mergeTests` into the one `test` every spec imports.
 
 **Each test owns its data, which is what makes parallel runs safe.** `registeredUser` registers a fresh user
 through the API and deletes it in teardown, and the teardown asserts that the delete worked. Users created
@@ -139,7 +141,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 │  ├─ data/factories/          buildUser(), buildField(): unique, valid, overridable
 │  ├─ data/mocks/              static mock payloads
 │  ├─ mocks/                   mockApi() with unmocked-call guard, fields page default mocks
-│  └─ fixtures/index.ts        the extended `test` / `expect` every spec imports
+│  └─ fixtures/                api / ui / mocked fixtures; index.ts merges them into the `test` specs import
 ├─ tests/
 │  ├─ api/                     Tests 1–2
 │  ├─ ui/                      Tests 3–4

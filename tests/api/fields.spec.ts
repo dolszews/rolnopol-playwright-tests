@@ -1,3 +1,4 @@
+import { expectData } from '@src/api/expectData';
 import { buildField } from '@src/data/factories/field.factory';
 import { expect, test } from '@src/fixtures';
 
@@ -7,8 +8,9 @@ test.describe('Fields API', () => {
 
     const created = await fieldsApi.create(field);
     expect(created.status).toBe(201);
-    expect(created.body.data).toMatchObject(field);
-    const id = created.body.data!.id;
+    const createdField = expectData(created, 'create field');
+    expect(createdField).toMatchObject(field);
+    const { id } = createdField;
     expect(await fieldsApi.findByName(field.name)).toMatchObject({ id, ...field });
 
     const updated = await fieldsApi.update(id, { area: field.area + 1 });

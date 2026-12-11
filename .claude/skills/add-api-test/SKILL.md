@@ -37,7 +37,7 @@ The app is the source of truth, not the docs or your assumptions.
 4. **Factory:** `src/data/factories/<x>.factory.ts` with `buildX(overrides?)`: unique per call and valid
    against the app's validators. Write the unit test in `tests/unit/factories.spec.ts` **first** (uniqueness,
    each validator rule) and watch it fail.
-5. **Fixture:** in `src/fixtures/index.ts`, add `<x>Api` (authenticated with `apiToken`) and, for auth
+5. **Fixture:** in `src/fixtures/api.fixtures.ts`, add `<x>Api` (authenticated with `apiToken`) and, for auth
    checks, an anonymous variant. Anything the fixture creates must be removed in its teardown, and the
    removal asserted.
 

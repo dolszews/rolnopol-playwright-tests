@@ -5,7 +5,7 @@ A spec reads like the business scenario it covers. Everything technical comes fr
 ## Rules
 
 - Import `test`, `expect` from `@src/fixtures`. If a spec needs something new (client, page, data), add a
-  fixture in `src/fixtures/index.ts` instead of building it in the spec or in `beforeEach`.
+  fixture in `src/fixtures/` (the file of its layer, see `src/CLAUDE.md`) instead of building it in the spec or in `beforeEach`.
 - No selectors, no `page.locator(...)`, no URL paths: use page objects and `API_ROUTES`/`UI_ROUTES`.
 - No literal test data: build it with `buildUser()` / `buildField()` (pass overrides if a value matters).
   Expected app messages (e.g. `'Invalid credentials'`) are assertions, so they may stay in the spec.

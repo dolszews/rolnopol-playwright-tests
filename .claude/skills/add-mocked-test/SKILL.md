@@ -11,7 +11,7 @@ Rules: `CLAUDE.md`, `src/CLAUDE.md`, `tests/CLAUDE.md`. This is the procedure.
 
 The guard in `mockApi` blocks and records any `/api` call without a mock, so use it as a probe:
 
-1. Add a fixture like `mockedFieldsPage` for the page: `seedUiSession(context, 'mock-token', baseURL)`, then
+1. Add a fixture like `mockedFieldsPage` for the page, in `src/fixtures/mocked.fixtures.ts`: `seedUiSession(context, 'mock-token', baseURL)`, then
    `mockApi(page)` **before** navigating, then teardown `expect(api.unmockedCalls).toEqual([])`, and
    **no default mocks yet**.
 2. Write one spec that only opens the page and run it. The teardown failure lists the unmocked calls
