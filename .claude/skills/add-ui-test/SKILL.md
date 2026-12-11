@@ -40,7 +40,7 @@ Commit: `feat(pages): add <Name>Page`, `feat(fixtures): add <name>Page fixture`.
 
 ## 3. The spec
 
-`tests/ui/<journey>.spec.ts`, title ending in `@ui`:
+`tests/ui/<journey>.spec.ts`, its `describe` tagged `{ tag: '@ui' }`:
 
 - Data from factories. Users created through the UI: `cleanupUsers.track(user)` right after `buildUser()`.
 - Web-first assertions only (`await expect(locator).toBeVisible()`); no `waitForTimeout`, no `force`.

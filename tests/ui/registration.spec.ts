@@ -1,8 +1,8 @@
 import { buildUser } from '@src/data/factories/user.factory';
 import { expect, test } from '@src/fixtures';
 
-test.describe('Registration journey', () => {
-  test('new farmer registers in the UI, logs in and lands on their profile @ui', async ({
+test.describe('Registration journey', { tag: '@ui' }, () => {
+  test('new farmer registers in the UI, logs in and lands on their profile', async ({
     registerPage,
     loginPage,
     profilePage,

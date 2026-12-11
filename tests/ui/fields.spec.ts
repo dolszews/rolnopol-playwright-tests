@@ -1,8 +1,8 @@
 import { buildField } from '@src/data/factories/field.factory';
 import { expect, test } from '@src/fixtures';
 
-test.describe('Fields management', () => {
-  test('logged-in farmer adds a field in the UI and it is persisted @ui', async ({
+test.describe('Fields management', { tag: '@ui' }, () => {
+  test('logged-in farmer adds a field in the UI and it is persisted', async ({
     loggedInFieldsPage,
     fieldsApi,
   }) => {

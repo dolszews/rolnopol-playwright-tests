@@ -1,8 +1,8 @@
 import { buildUser } from '@src/data/factories/user.factory';
 import { expect, test } from '@src/fixtures';
 
-test.describe('Authentication API', () => {
-  test('new farmer can register and log in @api', async ({ authApi, cleanupUsers }) => {
+test.describe('Authentication API', { tag: '@api' }, () => {
+  test('new farmer can register and log in', async ({ authApi, cleanupUsers }) => {
     const user = buildUser();
     cleanupUsers.track(user);
 
@@ -22,7 +22,7 @@ test.describe('Authentication API', () => {
     expect(login.body.data?.token).toEqual(expect.any(String));
   });
 
-  test('login with a wrong password is rejected @api', async ({ authApi, registeredUser }) => {
+  test('login with a wrong password is rejected', async ({ authApi, registeredUser }) => {
     const wrongPassword = `${registeredUser.password}-wrong`;
 
     const res = await authApi.login(registeredUser.email, wrongPassword);

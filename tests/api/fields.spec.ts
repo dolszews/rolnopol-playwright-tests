@@ -2,8 +2,8 @@ import { expectData } from '@src/api/expectData';
 import { buildField } from '@src/data/factories/field.factory';
 import { expect, test } from '@src/fixtures';
 
-test.describe('Fields API', () => {
-  test('farmer creates, updates and deletes a field via API @api', async ({ fieldsApi }) => {
+test.describe('Fields API', { tag: '@api' }, () => {
+  test('farmer creates, updates and deletes a field via API', async ({ fieldsApi }) => {
     const field = buildField();
 
     const created = await fieldsApi.create(field);
@@ -25,7 +25,7 @@ test.describe('Fields API', () => {
     expect(await fieldsApi.findByName(field.name)).toBeUndefined();
   });
 
-  test('fields endpoint rejects unauthenticated requests @api', async ({ anonymousFieldsApi }) => {
+  test('fields endpoint rejects unauthenticated requests', async ({ anonymousFieldsApi }) => {
     const res = await anonymousFieldsApi.list();
 
     expect(res.status).toBe(401);

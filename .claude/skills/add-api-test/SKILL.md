@@ -47,7 +47,7 @@ Commit: `feat(api): add <resource> API client`, `feat(data): add <x> factory`, `
 
 `tests/api/<resource>.spec.ts`, importing `test`/`expect` from `@src/fixtures`:
 
-- One business scenario per test, title ending in `@api`.
+- One business scenario per test; the `describe` carries `{ tag: '@api' }`.
 - Happy path: create → read back (by the unique name/id) → change → verify → delete → verify gone.
 - At least one negative case (unauthenticated → 401, invalid input → 4xx with the app's message).
 - Assert only on entities the test created; never list lengths or positions (the DB persists and
