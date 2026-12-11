@@ -32,11 +32,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # commitlint reads the PR's commits
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The commit-msg hook is skipped by --no-verify and the GitHub web editor.
+      - name: Check commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+        run: npx commitlint --from "$FROM" --to "$TO" --verbose
       # Needed here too: the mockApi unit tests drive a real browser.
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
