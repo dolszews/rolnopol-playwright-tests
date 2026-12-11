@@ -6,7 +6,7 @@
 
 **Architecture:** Three layers, kept separate: `config/` (environment loading + validation), `src/` (reusable framework code: API clients, Page Objects, fixtures, test-data factories, mock helpers) and `tests/` (specs only: no selectors, no raw HTTP, no hard-coded data). Specs get everything through custom Playwright fixtures, so a spec reads like a business scenario. Each test creates its own user via a factory and deletes it afterwards, which makes `fullyParallel` safe.
 
-**Tech Stack:** Node 22 LTS, TypeScript 5 (strict), `@playwright/test`, `@faker-js/faker`, `dotenv` + `zod` (env validation), ESLint 9 flat config (`typescript-eslint`, `eslint-plugin-playwright`), Prettier, `cross-env`, GitHub Actions.
+**Tech Stack:** Node 22 LTS, TypeScript (strict; TypeScript 7 for the type check via `typescript-7`, the 6.0 compatibility build for typescript-eslint), `@playwright/test`, `@faker-js/faker`, `dotenv` + `zod` (env validation), ESLint 9 flat config (`typescript-eslint`, `eslint-plugin-playwright`), Prettier, `cross-env`, GitHub Actions.
 
 **Spec:** `project-task.md` (repo root). Executors read both.
 
@@ -373,7 +373,7 @@ test('logged-in farmer adds a field in the UI and it is persisted @ui', async ({
 
 **Interfaces:**
 - Consumes: `mockApi`, `FieldsPage`, `seedUiSession`.
-- Produces: fixture `mockedFieldsPage: { page: FieldsPage; api: MockApi }`. It seeds a fake session (`seedUiSession(context, 'mock-token', baseURL)`), creates `mockApi(page)`, and registers default empty mocks (`[]`) for **every other `/api/` call the fields page makes on load**. Find these by opening the page with `blockUnmocked` and reading `unmockedCalls`, starting with `fields/assign`, `staff`, `animals` and the profile/auth checks. Teardown: `expect(api.unmockedCalls, 'unmocked API calls').toEqual([])`.
+- Produces: fixture `mockedFieldsPage: { page: FieldsPage; api: MockApi }`. It seeds a fake session (`seedUiSession(context, 'mock-token', baseURL)`), creates `mockApi(page)`, and registers default empty mocks (`[]`) for **every other `/api/` call the fields page makes on load**. Find these by opening the page behind the `mockApi` unmocked-call guard and reading `unmockedCalls`, starting with `fields/assign`, `staff`, `animals` and the profile/auth checks. Teardown: `expect(api.unmockedCalls, 'unmocked API calls').toEqual([])`.
 
 - [x] **Step 1: Write the test.** **Test 5** is one scenario ("fields page renders every state of the fields API"), parameterized:
 
@@ -474,12 +474,15 @@ for (const c of cases) {
 | Remaining findings (UI health check, unit runs)   | #14 | `fix/remaining-findings` |
 | Project skills for adding coverage                | #15 | `feat/claude-skills`     |
 | This plan, with execution notes                   | #16 | `docs/plan`              |
+| `review-changes` skill                            | #17 | `feat/review-skill`      |
+| Add-field modal race (flaky UI test)              | #18 | `fix/add-field-race`     |
+| Post-review cleanups and TypeScript 7             | #20 | `chore/post-review-cleanups` |
 
 ### Deviations from the plan
 
 **Setup**
 
-- `main` holds only the task description; all work is on task branches merged through PRs.
+- `main` started with only the task description; all work was done on task branches merged through PRs.
 - ESM project (`"type": "module"`), because faker v10 ships only as ESM. `tsconfig` has no `baseUrl` (deprecated
   in TypeScript 6); path aliases are relative.
 
@@ -523,7 +526,7 @@ work with `toMatchObject`.
   without the envelope.
 - A 5xx makes the app's API service throw, so the page shows the generic "Error loading fields.", not the
   server's message.
-- **App defect found:** after a failed load, `StaffFieldsMain.init()` re-renders the list
+- **App defect found:** after a failed load, `StaffFieldsMainPage.init()` re-renders the list
   (`public/js/pages/staff-fields-main.js:43`) and shows "No fields found." instead of the error.
 - `FieldsPage.goto()` waits until the page's init sequence ends, so assertions see the final list.
 

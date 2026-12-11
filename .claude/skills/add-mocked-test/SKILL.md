@@ -14,8 +14,9 @@ The guard in `mockApi` blocks and records any `/api` call without a mock, so use
 1. Add a fixture like `mockedFieldsPage` for the page: `seedUiSession(context, 'mock-token', baseURL)`, then
    `mockApi(page)` **before** navigating, then teardown `expect(api.unmockedCalls).toEqual([])`, and
    **no default mocks yet**.
-2. Write one spec that only opens the page and run it. The teardown failure lists every call
-   (`GET /api/v1/...`).
+2. Write one spec that only opens the page and run it. The teardown failure lists the unmocked calls
+   (`GET /api/v1/...`). One run may not show them all: an aborted call (e.g. `authorization`) can stop the
+   page before it makes the next one. Mock what you found and run again, until the list stops growing.
 3. For each call, get the real response shape with curl and a throwaway user (see the `add-api-test`
    skill). Some endpoints answer **without** the `{ success, data }` envelope; mock those with `api.raw()`.
 
@@ -56,7 +57,7 @@ unmocked-call guard.
 ## 5. Prove it is stable
 
 ```bash
-npm run test:mocked -- --repeat-each=3
+npm run test:mocked -- --repeat-each=3 --workers=4
 npm run lint && npm run typecheck && npm run format:check
 ```
 

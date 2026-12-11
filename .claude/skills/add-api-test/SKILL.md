@@ -16,11 +16,14 @@ The app is the source of truth, not the docs or your assumptions.
 - Call it live with a throwaway user:
   ```bash
   B=http://localhost:3000/api/v1; E="qa-probe-$RANDOM@test.local"
-  T=$(curl -s -X POST $B/register -H 'content-type: application/json' \
-    -d "{\"email\":\"$E\",\"displayedName\":\"QA Probe\",\"password\":\"Abcd1234!xyz\"}" \
-    | node -pe 'JSON.parse(require("fs").readFileSync(0)).data.token')
-  curl -s $B/<endpoint> -H "token: $T" -w '\n%{http_code}\n'
-  curl -s -X DELETE $B/users/profile -H "token: $T"   # always clean up
+  R=$(curl -s -X POST $B/register -H 'content-type: application/json' \
+    -d "{\"email\":\"$E\",\"displayedName\":\"QA Probe\",\"password\":\"Abcd1234!xyz\"}")
+  T=$(echo "$R" | node -pe 'JSON.parse(require("fs").readFileSync(0)).data?.token ?? ""')
+  # A 429 or validation error leaves no token: probing without one would record a 401 as the real answer.
+  if [ -z "$T" ]; then echo "register failed: $R"; else
+    curl -s $B/<endpoint> -H "token: $T" -w '\n%{http_code}\n'
+    curl -s -X DELETE $B/users/profile -H "token: $T"   # always clean up
+  fi
   ```
 - Note the status codes, envelope shape (`data` vs raw body), field types, the unauthenticated answer
   (usually 401), and validation errors.

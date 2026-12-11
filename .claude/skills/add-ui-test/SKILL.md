@@ -50,13 +50,24 @@ Commit: `feat(pages): add <Name>Page`, `feat(fixtures): add <name>Page fixture`.
 ## 4. Prove it is stable
 
 UI tests against the real app need many repeats: a race that fails 1 run in 20 passes 3 runs in a row
-about 85% of the time. Rolnopol rate-limits long runs (429s, leaked users), so use an unthrottled instance:
+about 85% of the time. Rolnopol rate-limits per IP (the whole API: 100 requests per 30 s; login and register
+on top), so long runs get 429s and leak users whose teardown was refused. Use an unthrottled instance.
+
+Run it from a **separate copy** of Rolnopol, never from `../rolnopol`: `NODE_ENV=test` resets the `data/*.json`
+files at startup, and those are the files the user's own :3000 instance reads and writes back.
 
 ```bash
-# in ../rolnopol: PORT=3100 NODE_ENV=test node ./api/index.js   (stop it afterwards)
-npx cross-env BASE_URL=http://localhost:3100 playwright test --project=ui-chromium <spec> --repeat-each=20 --workers=4 --retries=0
+# once: a separate copy
+git clone ../rolnopol ../rolnopol-test
+(cd ../rolnopol-test && npm ci && cp .env.example .env)
+# in another terminal; stop it afterwards
+cd ../rolnopol-test && npx cross-env PORT=3100 NODE_ENV=test node ./api/index.js
+# point both the browser and the API calls at it
+npx cross-env BASE_URL=http://localhost:3100 API_BASE_URL=http://localhost:3100 playwright test --project=ui-chromium <spec> --repeat-each=20 --workers=4 --retries=0
 npm run lint && npm run typecheck && npm run format:check
 ```
+
+Set `API_BASE_URL` too: if an env file sets it, users would be created on :3000 while the browser uses :3100.
 
 Optionally break an assertion with `--retries=1` to check that the screenshot, video and trace show up,
 then revert. Commit: `test(ui): cover <journey>`; one PR on `test/ui-<journey>`.
