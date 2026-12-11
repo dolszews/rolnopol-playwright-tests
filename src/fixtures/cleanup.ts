@@ -1,6 +1,6 @@
-import type { AuthApi } from '../api/AuthApi';
-import type { FieldsApi } from '../api/FieldsApi';
-import type { NewUser } from '../api/models';
+import type { AuthApi } from '@src/api/AuthApi';
+import type { FieldsApi } from '@src/api/FieldsApi';
+import type { NewUser } from '@src/api/models';
 
 export type UserDeleter = Pick<AuthApi, 'login' | 'deleteProfile'>;
 

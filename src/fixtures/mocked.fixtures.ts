@@ -1,8 +1,8 @@
 import { test as base, expect } from '@playwright/test';
-import { seedUiSession } from '../auth/session';
-import { mockFieldsPageDefaults } from '../mocks/fieldsPageDefaults';
-import { type MockApi, mockApi } from '../mocks/mockApi';
-import { FieldsPage } from '../pages/FieldsPage';
+import { seedUiSession } from '@src/auth/session';
+import { mockFieldsPageDefaults } from '@src/mocks/fieldsPageDefaults';
+import { type MockApi, mockApi } from '@src/mocks/mockApi';
+import { FieldsPage } from '@src/pages/FieldsPage';
 
 export interface MockedFixtures {
   /**

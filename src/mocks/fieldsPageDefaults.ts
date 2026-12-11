@@ -1,4 +1,4 @@
-import { API_ROUTES } from '../config/routes';
+import { API_ROUTES } from '@src/config/routes';
 import type { MockApi } from './mockApi';
 
 const MOCK_USER = { id: 1, email: 'mock.farmer@test.local', displayedName: 'Mock Farmer', isActive: true };

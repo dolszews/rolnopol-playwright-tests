@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { NewUser } from '../../api/models';
+import type { NewUser } from '@src/api/models';
 
 const DISPLAYED_NAME_MIN = 3;
 const DISPLAYED_NAME_MAX = 20;
