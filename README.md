@@ -98,7 +98,7 @@ run without the app and gate CI.
 
 ## Getting started
 
-Requirements: **Node 22+** (see `.nvmrc`) and git.
+Requirements: **Node 22.22.1+** (see `.nvmrc`; lint-staged needs it) and git.
 
 ```bash
 # 1. This framework
@@ -140,7 +140,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 .
 ├─ .claude/skills/             AI-assistant procedures: add-api/ui/mocked-test, review-changes
 ├─ .github/workflows/e2e.yml   CI: quality gate → sharded e2e → merged HTML report
-├─ .husky/                    git hooks: pre-commit (lint-staged), commit-msg (commitlint)
+├─ .husky/                     git hooks: pre-commit (lint-staged), commit-msg (commitlint)
 ├─ CLAUDE.md                   rules for changing the code (+ src/CLAUDE.md, tests/CLAUDE.md per layer)
 ├─ config/
 │  ├─ env.ts                   loadEnv(): defaults < .env < .env.<TEST_ENV> < shell, validated by zod

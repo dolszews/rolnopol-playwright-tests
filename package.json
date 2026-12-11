@@ -5,7 +5,7 @@
   "description": "Playwright + TypeScript test framework for the Rolnopol app",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.22.1"
   },
   "scripts": {
     "app:setup": "node scripts/setup-app.mjs",
