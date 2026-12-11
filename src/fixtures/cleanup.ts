@@ -136,11 +136,18 @@ export async function deleteRegisteredUser(
     errors.push(error);
   }
 
-  const removal = await authApi.deleteProfile(token);
-  if (removal.status !== 200) {
-    errors.push(
-      new Error(`Cleanup of ${email} failed: delete HTTP ${removal.status} ${JSON.stringify(removal.body)}`),
-    );
+  try {
+    const removal = await authApi.deleteProfile(token);
+    if (removal.status !== 200) {
+      errors.push(
+        new Error(
+          `Cleanup of ${email} failed: delete HTTP ${removal.status} ${JSON.stringify(removal.body)}`,
+        ),
+      );
+    }
+  } catch (error) {
+    // A network error must not hide the field error collected above.
+    errors.push(error);
   }
 
   if (errors.length === 1) throw errors[0];

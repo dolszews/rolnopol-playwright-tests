@@ -285,4 +285,18 @@ test.describe('deleteRegisteredUser', () => {
       expect.stringContaining('delete HTTP 500'),
     ]);
   });
+
+  test('keeps the field error when the user delete throws instead of answering', async () => {
+    const fields = fakeFieldsApi([43], { stuck: [43] });
+    const auth = fakeAuthApi();
+    auth.deleteProfile = () => Promise.reject(new Error('socket hang up'));
+
+    const failure = await deleteRegisteredUser(fields, auth, registered).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).errors.map(String)).toEqual([
+      expect.stringContaining('still owns fields 43'),
+      expect.stringContaining('socket hang up'),
+    ]);
+  });
 });
