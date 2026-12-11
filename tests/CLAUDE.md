@@ -22,8 +22,10 @@ A spec reads like the business scenario it covers. Everything technical comes fr
     the **latest** token: Rolnopol keeps one token per user, so any later login invalidates earlier ones.
     Cleanup treats login 401 and 400 "Validation failed" as "never created"; anything else that blocks the
     delete fails the test, after every tracked user has been tried.
-  - Entities owned by `registeredUser` (fields, staff, animals) need no cleanup of their own: Rolnopol
-    deletes them with the user (`ResourceService.cascadeDelete`).
+  - Fields owned by `registeredUser` need no cleanup in the test: its teardown deletes all of them
+    (`deleteOwnFields`) and checks none is left, before deleting the user. Don't rely on Rolnopol's cascade
+    on user delete: under parallel load it sometimes leaves a field behind. A test that creates another
+    resource (staff, animals) adds the same explicit step to that teardown.
 - Assert on what the test created (unique name/id), never on list length or position. Exception: mocked
   tests, where the data is fully controlled.
 - No `waitForTimeout`, no `force: true`, no `test.only` (lint and CI forbid them). Wait with web-first
