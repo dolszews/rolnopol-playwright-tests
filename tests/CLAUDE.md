@@ -45,5 +45,9 @@ tests first whenever you change the matching `src/` or `config/` code.
   unmocked**.
 - Override only the endpoint the case is about: `api.json(path, data)`, `api.error(path, status, msg)`,
   `api.raw(path, body)` (for endpoints that answer without the `{ success, data }` envelope).
+  A bare path answers every method; for writes, key the mock by method (``api.json(`POST ${API_ROUTES.fields}`, …)``)
+  so a GET on the same path still has to be mocked on its own.
+- When the visible result can't prove which response the page got (e.g. an error the app hides), assert
+  `api.servedCalls` (`"<METHOD> <path> <status>"`).
 - Parameterized cases put their expectations in an `assert` callback (ESLint knows `assert` counts as an
   assertion).
