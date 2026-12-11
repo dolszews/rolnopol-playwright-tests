@@ -310,8 +310,8 @@ and CI gates the result. The assistant is a tool here: the design decisions are 
   fresh checkout.
 - **Rate limiting:** Rolnopol rate-limits per IP: the whole API to 100 requests per 30 s, and login/register
   further. One full run uses about 60 API requests, so before the suite starts the global setup checks the
-  window and, if an earlier run used part of it, waits for the reset (at most 30 s, with a line saying so).
-  Back-to-back runs therefore pass. Long `--repeat-each` × workers loops hit it (HTTP 429, and users leak
+  window and, if fewer than 65 requests are left, waits until it resets (about 30 s at most, with a line
+  saying so). Back-to-back full runs therefore pass, and a quick rerun of one spec still starts at once. Long `--repeat-each` × workers loops hit it (HTTP 429, and users leak
   when their teardown is refused). For those, run an unthrottled copy of Rolnopol as described in the
   `add-ui-test` skill (`.claude/skills/add-ui-test/SKILL.md`, "Prove it is stable").
 - **Windows line endings:** `.gitattributes` forces LF, which Prettier requires. A Windows clone made before

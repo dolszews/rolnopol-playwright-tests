@@ -66,7 +66,8 @@ from `@src/fixtures`, never from `@playwright/test` (unit self-tests are the exc
 - **Persistent app DB:** Rolnopol stores data in JSON files, so data accumulates between local runs, and user
   ids are **reused** after deletion. Never assert list lengths or "first row" against the real app.
 - **Rate limit:** 100 API requests per 30 s per IP, stricter on login/register. A full run uses about 60, so
-  global setup waits for a fresh window (`waitForFreshRateLimitWindow`). `--repeat-each` loops still hit it:
+  global setup waits for a fresh window when fewer than 65 are left (`waitForFreshRateLimitWindow`; raise
+  the threshold as the suite grows). `--repeat-each` loops still hit it:
   run them on an unthrottled `NODE_ENV=test` copy (see `review-changes`).
 - **Windows:** `.gitattributes` forces LF (Prettier requires it). npm scripts must use `cross-env`, not
   `VAR=x cmd`.
