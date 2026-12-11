@@ -63,7 +63,7 @@ test.describe('Fields API input validation', { tag: '@api' }, () => {
   // validation message. The status assertion then fails, the signal to flip these cases.
   for (const { input, invalidate } of invalidFields) {
     test(
-      `field with ${input} is accepted`,
+      `field with ${input} is accepted (known defect)`,
       { annotation: [{ type: 'issue', description: NO_FIELD_VALIDATION }] },
       async ({ fieldsApi }) => {
         const field = buildField();
