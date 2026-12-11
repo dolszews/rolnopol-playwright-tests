@@ -1,4 +1,4 @@
-﻿import { createServer, type Server } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import {
@@ -165,6 +165,26 @@ test.describe('waitForFreshRateLimitWindow', () => {
     expect(logs.join()).toMatch(/41 of 100 .* 13 s/);
   });
 
+  test('starts at once while enough is left for a full run', async () => {
+    const { waits } = await probe(401, limited(65, 20));
+    expect(waits).toEqual([]);
+  });
+
+  test('waits once fewer are left than a full run needs', async () => {
+    const { waits } = await probe(401, limited(64, 20));
+    expect(waits).toEqual([21_000]);
+  });
+
+  test('never waits longer than one window', async () => {
+    const { waits } = await probe(401, limited(10, 600));
+    expect(waits).toEqual([31_000]);
+  });
+
+  test('fails with a readable message when the probe cannot reach the app', async () => {
+    await expect(waitForFreshRateLimitWindow('http://127.0.0.1:1')).rejects.toThrow(
+      /Rate-limit probe of http:\/\/127\.0\.0\.1:1 failed/,
+    );
+  });
   test('waits for the reset when the window is used up (429)', async () => {
     const { waits } = await probe(429, limited(0, 7));
     expect(waits).toEqual([8_000]);
