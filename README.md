@@ -154,27 +154,40 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 
 ## Test catalogue
 
-Five business scenarios, run as **9 test cases**: Tests 1 and 2 each add a negative case next to the happy
-path, and Test 5 is **data-driven**, with one table of API states (`list`, `empty`, `error`) that the same test body
-runs once per state. The framework's own self-tests (`tests/unit`) are not counted here.
+Five business scenarios, run as **19 test cases**. Three of them are **data-driven**: a typed table of cases, and
+one generated test per row, so the report shows each case on its own:
 
-| #   | Test                                                                  | Layer  | Business value                                                                                                       | File                                 |
-| --- | --------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| 1   | New farmer can register and log in (+ wrong password → 401)           | API    | Account creation and authentication: the entry point to everything else. Also checks no password leaks in responses. | `tests/api/auth.spec.ts`             |
-| 2   | Farmer creates, updates and deletes a field (+ no token → 401)        | API    | Full lifecycle of the core domain object, and that the endpoint is protected.                                        | `tests/api/fields.spec.ts`           |
-| 3   | New farmer registers in the UI, logs in, lands on their profile       | UI     | The key first-time user journey, end to end through real pages.                                                      | `tests/ui/registration.spec.ts`      |
-| 4   | Logged-in farmer adds a field in the UI and it is persisted           | UI+API | The UI action really reaches the backend (checked through the API, not only on screen).                              | `tests/ui/fields.spec.ts`            |
-| 5   | Fields page renders the list / empty / error states of the fields API | Mocked | Frontend behaviour for states that are hard to produce on a real backend (server errors, exact data).                | `tests/mocked/fields.mocked.spec.ts` |
+- Test 1: five invalid registrations (bad email, short or missing password, short or HTML displayed name), each
+  breaking one rule of a unique factory user, plus a duplicate email.
+- Test 2: four invalid fields (negative or zero area, empty or blank name), which pin a known defect (below).
+- Test 5: the `list`, `empty` and `error` states of the fields API.
 
-### Known application defect (found by Test 5)
+The framework's own self-tests (`tests/unit`) are not counted here.
 
-On a failed load (HTTP 500), the fields page shows **"No fields found."** instead of an error.
+| #   | Test                                                                                              | Layer  | Business value                                                                                                       | File                                 |
+| --- | ------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 1   | New farmer can register and log in (+ invalid input → 400, duplicate → 409, wrong password → 401) | API    | Account creation and authentication: the entry point to everything else. Also checks no password leaks in responses. | `tests/api/auth.spec.ts`             |
+| 2   | Farmer creates, updates and deletes a field (+ no token → 401, invalid fields accepted: defect)   | API    | Full lifecycle of the core domain object, and that the endpoint is protected.                                        | `tests/api/fields.spec.ts`           |
+| 3   | New farmer registers in the UI, logs in, lands on their profile                                   | UI     | The key first-time user journey, end to end through real pages.                                                      | `tests/ui/registration.spec.ts`      |
+| 4   | Logged-in farmer adds a field in the UI and it is persisted                                       | UI+API | The UI action really reaches the backend (checked through the API, not only on screen).                              | `tests/ui/fields.spec.ts`            |
+| 5   | Fields page renders the list / empty / error states of the fields API                             | Mocked | Frontend behaviour for states that are hard to produce on a real backend (server errors, exact data).                | `tests/mocked/fields.mocked.spec.ts` |
+
+### Known application defects
+
+Each defect is pinned the same way: the test asserts the **current** behaviour and carries the defect as an
+`issue` annotation, which appears in the HTML report. Once the app is fixed, the assertion fails, which is the signal
+to change it to the correct expectation.
+
+**1. The fields page hides a load error (found by Test 5).** On a failed load (HTTP 500), the fields page shows **"No fields found."** instead of an error.
 `StaffFieldsMainPage.init()` calls `_renderFieldsPage()` after `_loadFields()` (Rolnopol v1.128.0,
 `public/js/pages/staff-fields-main.js:43`), which overwrites the error message, so a farmer is told they have
-no fields when the data couldn't be loaded. The `error` case **pins the current behaviour** (empty state
-shown, no error message) and carries the defect as an `issue` annotation, which appears in the HTML report.
-Once the app is fixed, this assertion fails, which is the signal to change it to the correct expectation
-(`loadError` visible).
+no fields when the data couldn't be loaded. The `error` case pins the empty state with no error message; once
+fixed, it should expect `loadError` visible.
+
+**2. The fields API accepts invalid fields (found by Test 2).** `POST /api/v1/fields` stores the request body as
+sent, with no validation (Rolnopol v1.128.0, `services/resource.service.js:175`), so a negative or zero area and an
+empty or blank name are all saved with 201. The four input-validation cases pin that 201; once fixed, they should
+expect 400 with the app's validation message.
 
 Why not `test.fail()`? It would turn _any_ failure into an expected one, including a page that didn't load
 or the unmocked-call guard firing, so the case would stop guarding anything.

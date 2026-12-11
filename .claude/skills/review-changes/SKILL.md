@@ -130,7 +130,7 @@ The reference pattern is `tests/mocked/fields.mocked.spec.ts`. A clean parameter
 - Any status code, message, selector or response shape the change encodes: check it against
   `../rolnopol/api`, `../rolnopol/public/js` or a curl call. The plan was wrong about these before.
 - A known app defect is pinned with an `issue` annotation and listed in the README's
-  "Known application defect" section.
+  "Known application defects" section.
 
 ## 4. Review the commits and the PR
 
