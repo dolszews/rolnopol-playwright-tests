@@ -96,13 +96,32 @@ test.describe('mockApi', () => {
     const api = await mockApi(page);
     await api.json('/api/v1/fields', []);
     await openBlankApp(page);
+    // Taken after the page load, well after the mock was registered: a timestamp built at registration
+    // would be earlier than this.
+    const afterSetup = Date.now();
 
-    const first = (await fetchJson(page, '/api/v1/fields')).body as { timestamp: string };
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    const second = (await fetchJson(page, '/api/v1/fields')).body as { timestamp: string };
+    const { body } = await fetchJson(page, '/api/v1/fields');
 
-    expect(Date.parse(second.timestamp)).toBeGreaterThan(Date.parse(first.timestamp));
+    expect(Date.parse((body as { timestamp: string }).timestamp)).toBeGreaterThanOrEqual(afterSetup);
   });
+
+  test('ignores a query string in the mock target', async ({ page }) => {
+    const api = await mockApi(page);
+    await api.json('/api/v1/fields?page=1', []);
+    await openBlankApp(page);
+
+    const res = await fetchJson(page, '/api/v1/fields');
+
+    expect(res.status).toBe(200);
+    expect(api.unmockedCalls).toEqual([]);
+  });
+
+  for (const target of ['GET', 'api/v1/fields', 'GET /api/v1/fields extra', '']) {
+    test(`rejects the malformed mock target "${target}" instead of never matching`, async ({ page }) => {
+      const api = await mockApi(page);
+      await expect(api.json(target, [])).rejects.toThrow(/Invalid mock target/);
+    });
+  }
 
   test('records every served call with its status', async ({ page }) => {
     const api = await mockApi(page);

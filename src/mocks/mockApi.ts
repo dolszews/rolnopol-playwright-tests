@@ -23,11 +23,15 @@ export interface MockApi {
 
 const withoutTrailingSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 
+/** Throws on a target that could never match, instead of letting it surface later as an unmocked call. */
 function parseTarget(target: MockTarget): { method?: string; path: string } {
-  const [first, second] = target.trim().split(/\s+/);
-  return second === undefined
-    ? { path: withoutTrailingSlash(first!) }
-    : { method: first!.toUpperCase(), path: withoutTrailingSlash(second) };
+  const tokens = target.trim().split(/\s+/);
+  const [method, rawPath] = tokens.length === 2 ? tokens : [undefined, tokens[0]];
+  if (tokens.length > 2 || !rawPath?.startsWith('/')) {
+    throw new Error(`Invalid mock target "${target}": expected "/path" or "METHOD /path"`);
+  }
+  const path = withoutTrailingSlash(rawPath.split('?')[0]!);
+  return method === undefined ? { path } : { method: method.toUpperCase(), path };
 }
 
 const isApiPath = (url: URL): boolean => url.pathname.startsWith('/api/');
