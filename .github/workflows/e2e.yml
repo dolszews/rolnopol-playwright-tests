@@ -14,9 +14,11 @@ on:
 permissions:
   contents: read
 
+# A PR shares one group, so a new push cancels its superseded run. Every other run (push to main, manual)
+# gets a group of its own commit: GitHub keeps only one pending run per group and cancels the rest, so a
+# shared group would drop runs when merges land back to back.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Superseded PR runs are cancelled; every run on main finishes, so each merge gets its own result.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
