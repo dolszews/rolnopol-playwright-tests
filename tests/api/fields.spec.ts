@@ -69,7 +69,6 @@ test.describe('Fields API input validation', { tag: '@api' }, () => {
         const field = buildField();
         const invalidField = { ...field, ...invalidate(field) };
 
-        // Stored fields need no cleanup of their own: they are deleted with the owning registeredUser.
         const created = await fieldsApi.create(invalidField);
 
         expect(created.status).toBe(201);
