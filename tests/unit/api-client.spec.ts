@@ -60,4 +60,9 @@ test.describe('expectData', () => {
     const res = { status: 201, body: { success: false, timestamp: '', error: 'Boom' } };
     expect(() => expectData(res, 'create field')).toThrow(/create field returned no data: .*"error":"Boom"/);
   });
+
+  test('fails on null data too, instead of returning null as the payload', () => {
+    const res = { status: 200, body: { success: true, timestamp: '', data: null } };
+    expect(() => expectData(res, 'list')).toThrow(/list returned no data/);
+  });
 });
