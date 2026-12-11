@@ -8,7 +8,7 @@ export const API_ROUTES = {
   login: '/api/v1/login',
   profile: '/api/v1/users/profile',
   fields: '/api/v1/fields',
-  field: (id: string | number) => `/api/v1/fields/${id}`,
+  field: (id: number) => `/api/v1/fields/${id}`,
   fieldsAssign: '/api/v1/fields/assign',
   fieldsDistricts: '/api/v1/fields/districts',
   authorization: '/api/v1/authorization',

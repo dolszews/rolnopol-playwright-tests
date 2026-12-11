@@ -14,7 +14,7 @@ export type NewUser = {
 };
 
 export type User = {
-  id: number | string;
+  id: number;
   email: string;
   displayedName: string;
 };
@@ -31,4 +31,4 @@ export type NewField = {
   area: number;
 };
 
-export type Field = NewField & { id: number | string };
+export type Field = NewField & { id: number };
