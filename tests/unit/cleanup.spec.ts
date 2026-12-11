@@ -92,8 +92,17 @@ test.describe('deleteTrackedUser', () => {
     });
   }
 
-  test('names the missing token when login succeeds without one (2FA challenge)', async () => {
-    const api = fakeAuthApi({ loginBody: { data: { requiresTwoFactor: true } as unknown as AuthData } });
+  test('names two-factor auth when login answers with a 2FA challenge', async () => {
+    // Rolnopol's real challenge: 202, success false, data.twoFactorRequired and no token.
+    const api = fakeAuthApi({
+      loginStatus: 202,
+      loginBody: { data: { twoFactorRequired: true, method: 'totp' } as unknown as AuthData },
+    });
+    await expect(deleteTrackedUser(api, user)).rejects.toThrow(/login needs two-factor auth/);
+  });
+
+  test('names the missing token when login answers 200 without one', async () => {
+    const api = fakeAuthApi({ loginBody: { data: {} as AuthData } });
     await expect(deleteTrackedUser(api, user)).rejects.toThrow(/login returned no token/);
   });
 
