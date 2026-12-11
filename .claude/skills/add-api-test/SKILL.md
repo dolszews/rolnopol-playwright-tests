@@ -19,9 +19,11 @@ The app is the source of truth, not the docs or your assumptions.
   R=$(curl -s -X POST $B/register -H 'content-type: application/json' \
     -d "{\"email\":\"$E\",\"displayedName\":\"QA Probe\",\"password\":\"Abcd1234!xyz\"}")
   T=$(echo "$R" | node -pe 'JSON.parse(require("fs").readFileSync(0)).data?.token ?? ""')
-  [ -n "$T" ] || { echo "register failed: $R"; }   # a 429 or validation error: stop, don't probe with no token
-  curl -s $B/<endpoint> -H "token: $T" -w '\n%{http_code}\n'
-  curl -s -X DELETE $B/users/profile -H "token: $T"   # always clean up
+  # A 429 or validation error leaves no token: probing without one would record a 401 as the real answer.
+  if [ -z "$T" ]; then echo "register failed: $R"; else
+    curl -s $B/<endpoint> -H "token: $T" -w '\n%{http_code}\n'
+    curl -s -X DELETE $B/users/profile -H "token: $T"   # always clean up
+  fi
   ```
 - Note the status codes, envelope shape (`data` vs raw body), field types, the unauthenticated answer
   (usually 401), and validation errors.
