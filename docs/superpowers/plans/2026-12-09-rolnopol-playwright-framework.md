@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node 22 LTS, TypeScript (strict; TypeScript 7 for the type check via `typescript-7`, the 6.0 compatibility build for typescript-eslint), `@playwright/test`, `@faker-js/faker`, `dotenv` + `zod` (env validation), ESLint 9 flat config (`typescript-eslint`, `eslint-plugin-playwright`), Prettier, `cross-env`, GitHub Actions.
 
-**Spec:** `project-task.md` (repo root). Executors read both.
+**Spec:** `docs/project-task.md`. Executors read both.
 
 ## Global Constraints
 
