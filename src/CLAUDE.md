@@ -16,7 +16,9 @@
   return `ApiResponse<T>` and let the test assert status/body. Negative tests depend on this.
 - Rolnopol responses use the envelope `{ success, timestamp, data?, error?, message? }` (`ApiEnvelope<T>`).
 - Auth header is `token: <jwt>` (the client sets it when constructed with a token).
-- Rolnopol has no `GET /fields/:id`; look entities up through the list (`findByName`).
+- Rolnopol has no `GET /fields/:id`; look entities up through the list (`findByName`). Lookup helpers
+  like `findByName` are the one exception to "never throw": they throw when the list can't be read, so
+  "not found" is never a misread response. Negative tests call `list()` and assert the status.
 - Declare models as `type` aliases, not `interface`, so they work with `toMatchObject`.
 
 ## Page objects

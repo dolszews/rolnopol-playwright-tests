@@ -31,11 +31,13 @@ export class BaseApiClient {
       headers: token ? { token } : undefined,
     });
     const text = await response.text();
-    return { status: response.status(), body: parseEnvelope<T>(text) };
+    return { status: response.status(), body: parseEnvelope<T>(text, response.ok()) };
   }
 }
 
-function parseEnvelope<T>(text: string): ApiEnvelope<T> {
+function parseEnvelope<T>(text: string, ok: boolean): ApiEnvelope<T> {
+  // An empty body (e.g. 204 No Content) carries no envelope: success follows the status.
+  if (text.trim() === '') return { success: ok, timestamp: '' };
   try {
     return JSON.parse(text) as ApiEnvelope<T>;
   } catch {

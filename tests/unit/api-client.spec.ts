@@ -1,0 +1,50 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { FieldsApi } from '@src/api/FieldsApi';
+
+/** A request context that answers every call with one canned response. */
+function fakeRequest(status: number, text: string): APIRequestContext {
+  return {
+    fetch: () =>
+      Promise.resolve({
+        status: () => status,
+        ok: () => status >= 200 && status < 300,
+        text: () => Promise.resolve(text),
+      }),
+  } as unknown as APIRequestContext;
+}
+
+test.describe('BaseApiClient response parsing', () => {
+  test('an empty 2xx body counts as success, not as a non-JSON failure', async () => {
+    const res = await new FieldsApi(fakeRequest(204, '')).remove(1);
+    expect(res).toMatchObject({ status: 204, body: { success: true } });
+    expect(res.body.error).toBeUndefined();
+  });
+
+  test('an empty error body keeps success false', async () => {
+    const res = await new FieldsApi(fakeRequest(502, '')).remove(1);
+    expect(res.body.success).toBe(false);
+  });
+
+  test('a non-JSON body is reported readably', async () => {
+    const res = await new FieldsApi(fakeRequest(502, '<html>Bad gateway</html>')).remove(1);
+    expect(res.body).toMatchObject({ success: false, error: 'Non-JSON response: <html>Bad gateway</html>' });
+  });
+});
+
+test.describe('FieldsApi.findByName', () => {
+  test('finds a field in the list', async () => {
+    const list = JSON.stringify({ success: true, data: [{ id: 1, name: 'A', area: 2 }] });
+    expect(await new FieldsApi(fakeRequest(200, list)).findByName('A')).toMatchObject({ id: 1 });
+  });
+
+  test('throws when the list is not an array, instead of reporting "not found"', async () => {
+    const paginated = JSON.stringify({ success: true, data: { data: [], pagination: {} } });
+    await expect(new FieldsApi(fakeRequest(200, paginated)).findByName('A')).rejects.toThrow(
+      /Listing fields returned no array/,
+    );
+  });
+
+  test('throws on a failed list request', async () => {
+    await expect(new FieldsApi(fakeRequest(500, '{}')).findByName('A')).rejects.toThrow(/HTTP 500/);
+  });
+});
