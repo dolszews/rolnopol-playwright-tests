@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { UI_ROUTES } from '../config/routes';
+import { UI_ROUTES } from '@src/config/routes';
 import { BasePage } from './BasePage';
 
 export class ProfilePage extends BasePage {

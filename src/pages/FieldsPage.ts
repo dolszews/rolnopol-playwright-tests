@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import type { NewField } from '../api/models';
-import { UI_ROUTES } from '../config/routes';
+import type { NewField } from '@src/api/models';
+import { UI_ROUTES } from '@src/config/routes';
 import { BasePage } from './BasePage';
 
 /**

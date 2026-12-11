@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import type { ApiEnvelope } from '../api/models';
+import type { ApiEnvelope } from '@src/api/models';
 
 /**
  * `"/api/v1/fields"` answers every method on that path; `"POST /api/v1/fields"` answers only POST

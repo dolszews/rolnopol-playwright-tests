@@ -1,8 +1,8 @@
-import { seedUiSession } from '../auth/session';
-import { FieldsPage } from '../pages/FieldsPage';
-import { LoginPage } from '../pages/LoginPage';
-import { ProfilePage } from '../pages/ProfilePage';
-import { RegisterPage } from '../pages/RegisterPage';
+import { seedUiSession } from '@src/auth/session';
+import { FieldsPage } from '@src/pages/FieldsPage';
+import { LoginPage } from '@src/pages/LoginPage';
+import { ProfilePage } from '@src/pages/ProfilePage';
+import { RegisterPage } from '@src/pages/RegisterPage';
 import { apiTest } from './api.fixtures';
 
 export interface UiFixtures {

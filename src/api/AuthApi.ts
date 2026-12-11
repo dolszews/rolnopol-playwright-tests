@@ -1,4 +1,4 @@
-import { API_ROUTES } from '../config/routes';
+import { API_ROUTES } from '@src/config/routes';
 import { type ApiResponse, BaseApiClient } from './BaseApiClient';
 import type { AuthData, NewUser } from './models';
 

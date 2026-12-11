@@ -1,4 +1,4 @@
-import { API_ROUTES, UI_ROUTES } from '../src/config/routes';
+import { API_ROUTES, UI_ROUTES } from '@src/config/routes';
 
 /**
  * Joins a base URL and an API route the same way the API clients do (`base + path`), so a path prefix

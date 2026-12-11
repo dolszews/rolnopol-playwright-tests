@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
-import type { NewUser } from '../api/models';
-import { UI_ROUTES } from '../config/routes';
+import type { NewUser } from '@src/api/models';
+import { UI_ROUTES } from '@src/config/routes';
 import { BasePage } from './BasePage';
 
 export class RegisterPage extends BasePage {

@@ -1,9 +1,9 @@
 import { test as base, expect } from '@playwright/test';
-import { AuthApi } from '../api/AuthApi';
-import { expectData } from '../api/expectData';
-import { FieldsApi } from '../api/FieldsApi';
-import type { NewUser, User } from '../api/models';
-import { buildUser } from '../data/factories/user.factory';
+import { AuthApi } from '@src/api/AuthApi';
+import { expectData } from '@src/api/expectData';
+import { FieldsApi } from '@src/api/FieldsApi';
+import type { NewUser, User } from '@src/api/models';
+import { buildUser } from '@src/data/factories/user.factory';
 import { deleteRegisteredUser, deleteTrackedUsers, UserTracker } from './cleanup';
 
 export type RegisteredUser = NewUser & { token: string; id: User['id'] };

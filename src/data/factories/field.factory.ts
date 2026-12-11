@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { NewField } from '../../api/models';
+import type { NewField } from '@src/api/models';
 
 /** A field with a unique `QA-Field-*` name, so assertions can target it among leftover data. */
 export function buildField(overrides: Partial<NewField> = {}): NewField {

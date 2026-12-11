@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import { env } from '../../config/env';
+import { env } from '@config/env';
 import type { ApiEnvelope } from './models';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
