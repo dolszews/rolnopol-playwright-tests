@@ -175,8 +175,8 @@ are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell environment** and 
 
 | Variable       | Default                      | Meaning                                                  |
 | -------------- | ---------------------------- | -------------------------------------------------------- |
-| `BASE_URL`     | `http://localhost:3000`      | Where the UI is served                                   |
-| `API_BASE_URL` | = `BASE_URL`                 | API host, if different                                   |
+| `BASE_URL`     | `http://localhost:3000`      | Where the UI is served (an origin, no path)              |
+| `API_BASE_URL` | = `BASE_URL`                 | API host, if different (may include a path)              |
 | `START_APP`    | `false`                      | Let Playwright start Rolnopol (`npm start` in `APP_DIR`) |
 | `APP_DIR`      | `../rolnopol`                | Rolnopol checkout used when `START_APP=true`             |
 | `WORKERS`      | Playwright default (2 on CI) | Worker count                                             |
