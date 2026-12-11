@@ -59,10 +59,16 @@ export function loadEnv(
   const fromProcess = Object.fromEntries(
     KEYS.filter((k) => shell[k] !== undefined && shell[k] !== '').map((k) => [k, shell[k]]),
   );
+  const fromEnvFile = readFile(`.env.${name}`);
+  // The default and the shared .env point at the local app, so a non-local run must name its own target;
+  // otherwise a missing .env.staging would silently run the suite against localhost.
+  if (name !== 'local' && !fromEnvFile.BASE_URL && !fromProcess.BASE_URL) {
+    throw new Error(`Invalid test env "${name}": BASE_URL must be set in .env.${name} or the shell`);
+  }
   const merged = {
     ...DEFAULTS,
     ...readFile('.env'),
-    ...readFile(`.env.${name}`),
+    ...fromEnvFile,
     ...fromProcess,
     TEST_ENV: name,
   };
