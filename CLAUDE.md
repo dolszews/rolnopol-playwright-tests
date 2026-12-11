@@ -61,5 +61,8 @@ from `@src/fixtures`, never from `@playwright/test` (unit self-tests are the exc
 - **ESM project** (`"type": "module"`, faker v10 is ESM-only): use `import`, and avoid `__dirname` (use
   `import.meta.dirname`).
 - TypeScript 7 does the type check (`typescript-7` package). The `typescript` package is the 6.0 compatibility
-  build, kept because typescript-eslint needs the 6.0 API. Use `npm run typecheck`: bare `npx tsc` runs 6.0.
+  build, kept because typescript-eslint needs the 6.0 API; `overrides` pins it to 6.0.x (typescript-eslint
+  supports `<6.1`). Use `npm run typecheck` for 7 and `npx tsc6` for 6.0; don't rely on bare `npx tsc`, which
+  either package can provide. For VS Code's workspace TypeScript, point `typescript.tsdk` at
+  `node_modules/@typescript/old/lib` (`node_modules/typescript/lib` has no `tsserver.js`).
 - No `baseUrl` in tsconfig; path aliases `@src/*` and `@config/*` are relative.
