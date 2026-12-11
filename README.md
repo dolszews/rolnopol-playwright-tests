@@ -50,7 +50,7 @@ scenario it covers. When the UI changes, the page object changes; when an endpoi
 changes. Specs stay as they are.
 
 **Fixtures instead of `beforeEach`.** Everything a test needs is a typed fixture (`authApi`, `fieldsApi`,
-`registeredUser`, `fieldsPage`, `mockedFieldsPage`…). A test asks for what it needs by name, and Playwright
+`registeredUser`, `loggedInFieldsPage`, `mockedFieldsPage`…). A test asks for what it needs by name, and Playwright
 builds only that and tears it down afterwards. Fixtures are kept in one file per layer (`api`, `ui`, `mocked`);
 the UI fixtures extend the API ones, since a logged-in page needs a registered user, and `src/fixtures/index.ts`
 merges them with `mergeTests` into the one `test` every spec imports.

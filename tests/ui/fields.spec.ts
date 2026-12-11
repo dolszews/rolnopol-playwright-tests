@@ -3,15 +3,15 @@ import { expect, test } from '@src/fixtures';
 
 test.describe('Fields management', () => {
   test('logged-in farmer adds a field in the UI and it is persisted @ui', async ({
-    fieldsPage,
+    loggedInFieldsPage,
     fieldsApi,
   }) => {
     const field = buildField();
 
-    await fieldsPage.goto();
-    await fieldsPage.addField(field);
+    await loggedInFieldsPage.goto();
+    await loggedInFieldsPage.addField(field);
 
-    await expect(fieldsPage.fieldRow(field.name)).toBeVisible();
+    await expect(loggedInFieldsPage.fieldRow(field.name)).toBeVisible();
     expect(await fieldsApi.findByName(field.name)).toMatchObject(field);
   });
 });

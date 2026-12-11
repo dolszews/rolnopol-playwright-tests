@@ -10,7 +10,7 @@ export interface UiFixtures {
   loginPage: LoginPage;
   profilePage: ProfilePage;
   /** Fields page with the browser already logged in as `registeredUser`. */
-  fieldsPage: FieldsPage;
+  loggedInFieldsPage: FieldsPage;
 }
 
 /** Page objects against the real app. Extends the API fixtures: logged-in pages need a registered user. */
@@ -27,7 +27,7 @@ export const uiTest = apiTest.extend<UiFixtures>({
     await use(new ProfilePage(page));
   },
 
-  fieldsPage: async ({ page, context, apiToken, baseURL }, use) => {
+  loggedInFieldsPage: async ({ page, context, apiToken, baseURL }, use) => {
     await seedUiSession(context, apiToken, baseURL!);
     await use(new FieldsPage(page));
   },
