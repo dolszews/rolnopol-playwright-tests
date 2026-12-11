@@ -1,14 +1,14 @@
 # Framework code (src/)
 
-| Folder              | Holds                                                                             |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `config/routes.ts`  | Every API path and UI route. Add new ones here first.                             |
-| `api/`              | `BaseApiClient` + one client per resource; `models.ts` for response/request types |
-| `pages/`            | Page objects extending `BasePage`                                                 |
-| `auth/`             | `seedUiSession()`: cookie login from an API token                                 |
-| `data/factories/`   | `buildX(overrides?)` for test data; `data/mocks/` for static mock payloads        |
-| `mocks/`            | `mockApi()` and per-page default mocks                                            |
-| `fixtures/index.ts` | The extended `test`: the only thing specs use to get clients, pages and data      |
+| Folder             | Holds                                                                             |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `config/routes.ts` | Every API path and UI route. Add new ones here first.                             |
+| `api/`             | `BaseApiClient` + one client per resource; `models.ts` for response/request types |
+| `pages/`           | Page objects extending `BasePage`                                                 |
+| `auth/`            | `seedUiSession()`: cookie login from an API token                                 |
+| `data/factories/`  | `buildX(overrides?)` for test data; `data/mocks/` for static mock payloads        |
+| `mocks/`           | `mockApi()` and per-page default mocks                                            |
+| `fixtures/`        | One file per layer (`api`, `ui`, `mocked`); `index.ts` merges them into `test`    |
 
 ## API clients
 
@@ -45,6 +45,9 @@
 
 ## Fixtures
 
+- Add a fixture to the file of its layer: `api.fixtures.ts` (clients, users), `ui.fixtures.ts` (page objects
+  on the real app; extends the API fixtures), `mocked.fixtures.ts` (pages on a mocked API). A new layer gets
+  its own file, added to `mergeTests` in `index.ts`. Specs import only `@src/fixtures`.
 - Teardown must undo what setup created and **assert** the undo worked (e.g. delete user → 200).
 - `mockApi(page)` routes on the whole browser context (popups included); the `mocked` project blocks service
   workers, whose requests would bypass routing.

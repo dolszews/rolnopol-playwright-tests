@@ -32,7 +32,7 @@ Rules: `CLAUDE.md`, `src/CLAUDE.md`, `tests/CLAUDE.md`. This is the procedure.
   `FieldsPage.openAddFieldModal()`): typing earlier lets the app move focus mid-fill.
 - Toasts: `this.notification('text')` from `BasePage`. URL checks: `expect(page).toHaveURL(po.isCurrentUrl)`.
 
-Add the fixture in `src/fixtures/index.ts`. For pages behind login, seed the session with
+Add the fixture in `src/fixtures/ui.fixtures.ts`. For pages behind login, seed the session with
 `seedUiSession(context, apiToken, baseURL)` instead of driving the login form; only the login journey
 itself goes through the form.
 

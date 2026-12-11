@@ -90,7 +90,7 @@ Read each added or changed spec and the fixtures it uses. For each question, a "
 The framework prefers fixtures to hooks: a fixture is created only for tests that ask for it, composes,
 and keeps its teardown next to its setup. When you see a hook, ask whether a fixture would do.
 
-- `beforeEach` that builds clients, pages or data belongs in `src/fixtures/index.ts`.
+- `beforeEach` that builds clients, pages or data belongs in `src/fixtures/` (the file of its layer).
 - `beforeAll`/`afterAll` with shared mutable state breaks under `fullyParallel` and `--repeat-each`
   (tests in one file run in different workers). `test.describe.configure({ mode: 'serial' })` to make
   tests depend on each other is a finding: each test must arrange its own state.
