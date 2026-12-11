@@ -43,6 +43,16 @@ test.describe('loadEnv', () => {
     expect(() => loadEnv('ci', dir, NO_SHELL_VARS)).toThrow(/Invalid test env "ci".*BASE_URL/);
   });
 
+  test('rejects a BASE_URL with a path: page.goto() would drop it, and Rolnopol needs the host root', () => {
+    const dir = dirWith({ '.env.ci': 'BASE_URL=http://localhost:3000/app\n' });
+    expect(() => loadEnv('ci', dir, NO_SHELL_VARS)).toThrow(/BASE_URL – .*no path/);
+  });
+
+  test('keeps a path in API_BASE_URL, which the API clients append to', () => {
+    const dir = dirWith({ '.env.ci': 'API_BASE_URL=https://proxy.example.com/rolnopol/\n' });
+    expect(loadEnv('ci', dir, NO_SHELL_VARS).API_BASE_URL).toBe('https://proxy.example.com/rolnopol');
+  });
+
   test('process.env overrides file values', () => {
     const dir = dirWith({ '.env.local': 'BASE_URL=http://from-file:3000\n' });
     const env = loadEnv('local', dir, { BASE_URL: 'http://from-process:4000' });

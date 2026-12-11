@@ -68,9 +68,10 @@ fails the test in teardown if anything was recorded. Default mocks for the page'
 `src/mocks/fieldsPageDefaults.ts`, so a test overrides only the endpoint it is about.
 
 **Fail fast on a misconfigured run.** `globalSetup` checks `GET /api/v1/healthcheck` (5 s timeout). If the
-app isn't up, the run stops with `Rolnopol not reachable at <url> – start it (see README) or run with
-START_APP=true`, instead of every test timing out. If the UI is served from a different address than the
-API, that address is probed as well. Unit self-tests set `NO_APP=1`, so they never check or start the app.
+app isn't up, the run stops with `Rolnopol not reachable at <url> (<reason>) – start it (see README) or run
+with START_APP=true`, instead of every test timing out. If the UI is served from a different address than
+the API, its login page is probed as well and must answer 2xx (`Rolnopol UI not reachable at <url> (…) –
+check BASE_URL` otherwise). Unit self-tests set `NO_APP=1`, so they never check or start the app.
 
 **Selector priority:** `data-testid` → role/label → id. The fields page has no test ids, so its ids are
 kept in `FieldsPage` and nowhere else.
@@ -123,7 +124,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 ├─ .github/workflows/e2e.yml   CI: quality gate → sharded e2e → merged HTML report
 ├─ config/
 │  ├─ env.ts                   loadEnv(): defaults < .env < .env.<TEST_ENV> < shell, validated by zod
-│  ├─ health-check.ts          assertAppReachable(): fail-fast health check
+│  ├─ health-check.ts          assertEnvironmentReachable(): fail-fast API (+ separate UI) check
 │  └─ global-setup.ts          runs the health check once before the suite
 ├─ src/
 │  ├─ config/routes.ts         every API path and UI route, defined once
@@ -174,8 +175,8 @@ are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell environment** and 
 
 | Variable       | Default                      | Meaning                                                  |
 | -------------- | ---------------------------- | -------------------------------------------------------- |
-| `BASE_URL`     | `http://localhost:3000`      | Where the UI is served                                   |
-| `API_BASE_URL` | = `BASE_URL`                 | API host, if different                                   |
+| `BASE_URL`     | `http://localhost:3000`      | Where the UI is served (an origin, no path)              |
+| `API_BASE_URL` | = `BASE_URL`                 | API host, if different (may include a path)              |
 | `START_APP`    | `false`                      | Let Playwright start Rolnopol (`npm start` in `APP_DIR`) |
 | `APP_DIR`      | `../rolnopol`                | Rolnopol checkout used when `START_APP=true`             |
 | `WORKERS`      | Playwright default (2 on CI) | Worker count                                             |
