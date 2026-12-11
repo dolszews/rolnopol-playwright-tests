@@ -135,6 +135,10 @@ jobs:
       && vars.PUBLISH_REPORT == 'true' && needs.report.outputs.merged == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # One deploy at a time, in order, so an older report never lands after a newer one.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
