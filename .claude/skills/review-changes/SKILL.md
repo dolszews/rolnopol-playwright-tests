@@ -49,9 +49,12 @@ would be left behind).
    Note any head whose state a later PR fixes (a rule break, a leak): `main` must not stop there,
    so the merge plan has to go straight past it.
 5. **CI:** `gh pr checks <n>`. Pending is not green; wait or say it is pending.
-6. **Static smells:** `scripts/scan-smells.sh <base>` lists rule breaks in the added lines only
-   (committed since `<base>`, uncommitted, and untracked files).
+6. **Static smells:** `scripts/scan-smells.sh [base]` (default `origin/main`) lists rule breaks in the
+   added lines only (committed since `<base>`, uncommitted, and untracked files).
    Every hit needs a look; some are fine (an expected app message in an assertion, unit self-tests).
+
+After changing any script here, run `scripts/self-test.sh` (throwaway repos and a fake `gh`; it never
+touches this checkout or GitHub).
 
 If the app is down or a step cannot run, say so in the report: an unverified item is not a passed item.
 

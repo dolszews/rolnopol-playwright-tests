@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Lists likely rule breaks in lines ADDED since <base> (default: main): committed on this branch,
-# uncommitted, and untracked files alike. Hits need a human look: some are legitimate
+# Lists likely rule breaks in lines ADDED since <base> (default: origin/main, so a stale or missing
+# local main doesn't change the result): committed on this branch, uncommitted, and untracked files
+# alike. Hits need a human look: some are legitimate
 # (unit self-tests import @playwright/test; app messages in assertions).
 # Usage: .claude/skills/review-changes/scripts/scan-smells.sh [base]
-BASE=${1:-main}
-FROM=$(git merge-base "$BASE" HEAD) || exit 1
+BASE=${1:-origin/main}
+FROM=$(git merge-base "$BASE" HEAD 2>/dev/null) || {
+  echo "scan-smells: no merge-base between '$BASE' and HEAD (fetch origin, or pass a base)" >&2
+  exit 1
+}
 diffs() { # <pathspec...>: merge-base -> working tree, plus untracked files as all-added
   git diff -U0 "$FROM" -- "$@"
   git ls-files --others --exclude-standard -- "$@" | while read -r f; do git diff --no-index -U0 /dev/null "$f"; done
@@ -12,8 +16,12 @@ diffs() { # <pathspec...>: merge-base -> working tree, plus untracked files as a
 check() { # <label> <regex> <pathspec...>
   local label=$1 re=$2; shift 2
   local hits; hits=$(diffs "$@" | awk '
-    /^\+\+\+ b\// { file = substr($0, 7) } /^@@/ { split($3, a, ","); line = substr(a[1], 2) - 1 }
-    /^\+[^+]/ { line++; if (file !~ /\.md$/) print file ":" line ": " substr($0, 2) }' | grep -E "$re")
+    # A file header runs from "diff " to the first "@@"; only there is "+++ b/..." a file name, so
+    # added content that starts with "++ " or "-- " is never mistaken for one.
+    /^diff / { header = 1; next }
+    header && /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^@@/ { header = 0; split($3, a, ","); line = substr(a[1], 2) - 1; next }
+    !header && /^\+/ { line++; if (length($0) > 1 && file !~ /\.md$/) print file ":" line ": " substr($0, 2) }' | grep -E "$re")
   [ -n "$hits" ] && printf '\n## %s\n%s\n' "$label" "$hits"
 }
 check 'Spec imports @playwright/test (allowed only in tests/unit)' "from '@playwright/test'" 'tests/' ':!tests/unit/'
