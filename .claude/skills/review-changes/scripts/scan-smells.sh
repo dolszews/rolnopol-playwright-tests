@@ -16,8 +16,12 @@ diffs() { # <pathspec...>: merge-base -> working tree, plus untracked files as a
 check() { # <label> <regex> <pathspec...>
   local label=$1 re=$2; shift 2
   local hits; hits=$(diffs "$@" | awk '
-    /^\+\+\+ b\// { file = substr($0, 7) } /^@@/ { split($3, a, ","); line = substr(a[1], 2) - 1 }
-    /^\+/ && !/^\+\+\+ / { line++; if (length($0) > 1 && file !~ /\.md$/) print file ":" line ": " substr($0, 2) }' | grep -E "$re")
+    # A file header runs from "diff " to the first "@@"; only there is "+++ b/..." a file name, so
+    # added content that starts with "++ " or "-- " is never mistaken for one.
+    /^diff / { header = 1; next }
+    header && /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^@@/ { header = 0; split($3, a, ","); line = substr(a[1], 2) - 1; next }
+    !header && /^\+/ { line++; if (length($0) > 1 && file !~ /\.md$/) print file ":" line ": " substr($0, 2) }' | grep -E "$re")
   [ -n "$hits" ] && printf '\n## %s\n%s\n' "$label" "$hits"
 }
 check 'Spec imports @playwright/test (allowed only in tests/unit)' "from '@playwright/test'" 'tests/' ':!tests/unit/'

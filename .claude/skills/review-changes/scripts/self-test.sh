@@ -27,6 +27,14 @@ echo "$out" | grep -q 'tests/api/x.spec.ts:4: await page.waitForTimeout(5);' \
   && pass 'scan-smells: line number after a blank and a ++ line' \
   || fail 'scan-smells: line number after a blank and a ++ line' "$out"
 
+# --- scan-smells: added lines that look like diff headers ("++ ", "-- ") are still content
+printf -- '++ b/elsewhere.ts\n-- x\nawait page.waitForTimeout(5);\n' >tests/api/y.spec.ts
+out=$(bash "$HERE/scan-smells.sh" main 2>&1)
+echo "$out" | grep -q 'tests/api/y.spec.ts:3: await page.waitForTimeout(5);' && ! echo "$out" | grep -q elsewhere \
+  && pass 'scan-smells: a "++ " content line is not taken for a file header' \
+  || fail 'scan-smells: a "++ " content line is not taken for a file header' "$out"
+rm tests/api/y.spec.ts
+
 # --- scan-smells: defaults to origin/main when there is no local main
 git checkout -q -b work && git branch -q -D main
 out=$(bash "$HERE/scan-smells.sh" 2>&1); code=$?
