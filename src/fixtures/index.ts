@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { AuthApi } from '../api/AuthApi';
+import { expectData } from '../api/expectData';
 import { FieldsApi } from '../api/FieldsApi';
 import type { NewUser, User } from '../api/models';
 import { seedUiSession } from '../auth/session';
@@ -56,8 +57,7 @@ export const test = base.extend<Fixtures>({
     const user = buildUser();
     const { status, body } = await authApi.register(user);
     expect(status, `register ${user.email}: ${JSON.stringify(body)}`).toBe(201);
-    expect(body.data, `register ${user.email} returned no data: ${JSON.stringify(body)}`).toBeDefined();
-    const { token, user: created } = body.data!;
+    const { token, user: created } = expectData({ status, body }, `register ${user.email}`);
 
     await use({ ...user, token, id: created.id });
 

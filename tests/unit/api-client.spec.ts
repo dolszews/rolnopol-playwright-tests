@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expectData } from '@src/api/expectData';
 import { FieldsApi } from '@src/api/FieldsApi';
 
 /** A request context that answers every call with one canned response. */
@@ -46,5 +47,17 @@ test.describe('FieldsApi.findByName', () => {
 
   test('throws on a failed list request', async () => {
     await expect(new FieldsApi(fakeRequest(500, '{}')).findByName('A')).rejects.toThrow(/HTTP 500/);
+  });
+});
+
+test.describe('expectData', () => {
+  test('returns the data of a response', () => {
+    const res = { status: 200, body: { success: true, timestamp: '', data: { id: 1 } } };
+    expect(expectData(res)).toEqual({ id: 1 });
+  });
+
+  test('fails with the label and the body when data is missing', () => {
+    const res = { status: 201, body: { success: false, timestamp: '', error: 'Boom' } };
+    expect(() => expectData(res, 'create field')).toThrow(/create field returned no data: .*"error":"Boom"/);
   });
 });
