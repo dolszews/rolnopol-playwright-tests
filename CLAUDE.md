@@ -21,7 +21,8 @@ Run one test: `npx playwright test tests/api/fields.spec.ts --project=api -g "cr
 Check stability before calling a test done: `--repeat-each=3 --workers=4`.
 
 Rolnopol must be running for api/ui/mocked: `npm run app:setup` clones it to `../rolnopol` at the commit CI
-pins (it reads `ROLNOPOL_REF` from the workflow); then `npm start` there, or `npm run test:with-app`. If it is down, the run stops at once with "Rolnopol not reachable at …".
+pins (it reads `ROLNOPOL_REF` from the workflow); then `npm start` there, or `npm run test:with-app`.
+If it is down, the run stops at once with "Rolnopol not reachable at …".
 
 ## Architecture (do not blur the layers)
 
