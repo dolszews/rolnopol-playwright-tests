@@ -4,6 +4,10 @@ Test automation framework for [Rolnopol](https://github.com/jaktestowac/rolnopol
 **Playwright + TypeScript**. It covers the app's API, its UI user journeys and frontend integration on a
 mocked API, and runs the same way locally and in GitHub Actions.
 
+**Found along the way:** two application defects, each pinned by a test and documented in
+[Known application defects](#known-application-defects): the fields page shows "No fields found." when loading
+fails, and the fields API saves invalid fields (negative area, empty name) without validation.
+
 ```
 npm ci && npx playwright install chromium
 npm test            # app must be running on http://localhost:3000 (or set START_APP=true)
