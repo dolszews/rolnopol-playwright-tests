@@ -5,14 +5,10 @@ import { type MockApi, mockApi } from '@src/mocks/mockApi';
 import { FieldsPage } from '@src/pages/FieldsPage';
 
 export interface MockedFixtures {
-  /**
-   * Fields page with a fake session and every API call mocked. Calls the test leaves
-   * unmocked are blocked and fail the test in teardown.
-   */
+  /** Every API call mocked; a call the test leaves unmocked fails it in teardown. */
   mockedFieldsPage: { page: FieldsPage; api: MockApi };
 }
 
-/** Pages on a fully mocked API: no user, no real backend. */
 export const mockedTest = base.extend<MockedFixtures>({
   mockedFieldsPage: async ({ page, context, baseURL }, use) => {
     await seedUiSession(context, 'mock-token', baseURL!);

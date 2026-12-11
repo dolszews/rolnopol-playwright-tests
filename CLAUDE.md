@@ -44,6 +44,15 @@ from `@src/fixtures`, never from `@playwright/test` (unit self-tests are the exc
   README's "Known application defects" section. Do **not** use `test.fail()`: it hides every other
   failure, including the unmocked-call guard.
 
+## Comments
+
+- Prefer self-explanatory code: a precise name or a small extracted function beats a comment.
+- Comment only what the code can't say: **why**, mostly a Rolnopol quirk or race the code works around
+  (`FieldsPage.openAddFieldModal`, field cleanup before the user delete), a pinned defect, or a platform
+  workaround. Keep it to one or two lines and name the app file when it helps.
+- No comments that restate the code or the name, and no JSDoc that repeats these CLAUDE.md files.
+- Test-case tables may document a field whose name alone is unclear (e.g. what completes the title).
+
 ## Git and PRs
 
 - Conventional Commits: `feat(scope):`, `fix(scope):`, `test(api|ui|mocked|unit):`, `chore:`, `ci:`, `docs:`,

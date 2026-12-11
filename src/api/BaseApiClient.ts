@@ -9,10 +9,7 @@ export interface ApiResponse<T> {
   body: ApiEnvelope<T>;
 }
 
-/**
- * Thin wrapper over Playwright's APIRequestContext. Never throws on non-2xx:
- * the status and body go back to the test, so negative scenarios assert them directly.
- */
+/** Never throws on non-2xx: negative tests assert the status and body themselves. */
 export class BaseApiClient {
   constructor(
     protected readonly request: APIRequestContext,

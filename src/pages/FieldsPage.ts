@@ -3,21 +3,13 @@ import type { NewField } from '@src/api/models';
 import { UI_ROUTES } from '@src/config/routes';
 import { BasePage } from './BasePage';
 
-/**
- * Wait budgets in ms. The defaults suit the real app; the page object's own unit tests lower them,
- * because they wait for things that never happen.
- */
+// In ms. Unit tests lower them: they wait for things that never happen.
 export type FieldsPageTimeouts = {
-  /** Page settled after `goto()`. Default: the `expect` timeout. */
   load?: number;
-  /** Add-field modal opening, and then focusing the name input. */
   modal?: number;
 };
 
-/**
- * Staff & fields page. It has no data-testid attributes, so this object falls back to
- * labels/roles where possible and to element ids otherwise; keep those ids here only.
- */
+// No data-testid on this page: ids where no role or label fits.
 export class FieldsPage extends BasePage {
   protected readonly path = UI_ROUTES.fields;
   private readonly timeouts: FieldsPageTimeouts & { modal: number };
@@ -36,13 +28,8 @@ export class FieldsPage extends BasePage {
   readonly areaInput: Locator = this.addFieldForm.getByLabel('Area (ha)', { exact: true });
   readonly submitAddFieldButton: Locator = this.addFieldForm.getByRole('button', { name: 'Add Field' });
   readonly emptyState: Locator = this.listMessage('No fields found.');
-  /** Generic message the page shows when loading throws (network error or 5xx). */
   readonly loadError: Locator = this.listMessage('Error loading fields.');
 
-  /**
-   * Opens the page and waits until its init sequence has finished rendering. Without a valid session
-   * the app redirects to login; that is reported as such instead of as a missing list.
-   */
   override async goto(): Promise<void> {
     await super.goto();
     try {
@@ -57,10 +44,8 @@ export class FieldsPage extends BasePage {
     }
   }
 
-  /**
-   * The page renders fields, then staff, then animals, and re-renders the field list
-   * in between. A settled animals list means the field list will not change again.
-   */
+  // Fields, staff, then animals render, with the field list re-rendered in between: once animals have
+  // settled, the field list won't change again.
   async waitUntilLoaded(): Promise<void> {
     await expect(this.animalsList.locator('li').filter({ hasNotText: 'Loading...' }).first()).toBeVisible({
       timeout: this.timeouts.load,
@@ -74,17 +59,11 @@ export class FieldsPage extends BasePage {
     await this.submitAddFieldButton.click();
   }
 
-  /**
-   * Two races in the app's add-field flow (staff-fields-main.js):
-   * - `init()` binds the button in `_setupModals()` after the lists render, so an early click can
-   *   do nothing: click again until the form shows.
-   * - The click handler awaits the districts lookup and only then focuses the name input; typing
-   *   before that lets the focus jump back mid-fill (the area ends up in the name). The focus is
-   *   the handler's last step, so wait for it.
-   * Every wait is bounded (the config sets no action or toPass timeout), so a broken flow fails with
-   * a message about the modal instead of a bare test timeout. The focus wait allows for the handler's
-   * two sequential districts calls.
-   */
+  // Two races in the app (staff-fields-main.js): the button is bound late, so an early click does
+  // nothing (retry until the form shows); and the handler focuses the name input only after an async
+  // districts lookup, so typing earlier lets focus jump mid-fill (wait for the focus).
+  // Explicit timeouts: the config sets none for actions or toPass, so a broken flow fails with a message
+  // about the modal, not a bare test timeout. 10 s covers two sequential districts calls.
   async openAddFieldModal(): Promise<void> {
     await expect(async () => {
       await this.openAddFieldButton.click({ timeout: 1_000 });

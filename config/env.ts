@@ -11,14 +11,10 @@ const booleanFromString = z
   .union([z.boolean(), z.enum(['true', 'false', '1', '0', ''])])
   .transform((v) => v === true || v === 'true' || v === '1');
 
-/** Trailing slashes are stripped so `${BASE_URL}${path}` never produces `//api/...`. */
 const baseUrl = z.url().transform((url) => url.replace(/\/+$/, ''));
 
-/**
- * The UI address must be a bare origin: `page.goto('/x')` resolves against the host root and drops any
- * path, and Rolnopol's frontend uses absolute paths (`/login.html`), so it can't be served under one.
- * `API_BASE_URL` may keep a path (e.g. behind a proxy): the API clients append routes to it.
- */
+// A bare origin: page.goto('/x') drops any base path, and Rolnopol's frontend uses absolute paths.
+// API_BASE_URL may keep a path (e.g. behind a proxy): the API clients append routes to it.
 const uiBaseUrl = z
   .url()
   .refine((url) => {
@@ -43,10 +39,7 @@ export type Env = z.infer<typeof schema>;
 
 const DEFAULTS = { BASE_URL: 'http://localhost:3000' };
 
-/**
- * Builds the test environment from defaults < `.env` < `.env.<name>` < shell variables.
- * Reads the files but never mutates `process.env`. `shell` is injectable so tests stay hermetic.
- */
+/** Precedence: defaults < `.env` < `.env.<name>` < shell. Never mutates `process.env`. */
 export function loadEnv(
   name: string = process.env.TEST_ENV ?? 'local',
   dir: string = process.cwd(),
