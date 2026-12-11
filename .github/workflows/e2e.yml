@@ -94,6 +94,8 @@ jobs:
     if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -123,3 +125,29 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 14
+
+  publish-report:
+    name: Publish report to GitHub Pages
+    needs: report
+    # Off until the owner enables Pages (source: GitHub Actions) and sets the repository variable PUBLISH_REPORT=true.
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && vars.PUBLISH_REPORT == 'true' && needs.report.outputs.merged == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: playwright-report
+          path: playwright-report
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: playwright-report
+      - id: deploy
+        uses: actions/deploy-pages@v5

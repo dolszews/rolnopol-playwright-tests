@@ -1,5 +1,7 @@
 # Rolnopol – Playwright test framework
 
+[![tests](https://github.com/dolszews/rolnopol-playwright-tests/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/dolszews/rolnopol-playwright-tests/actions/workflows/e2e.yml)
+
 Test automation framework for [Rolnopol](https://github.com/jaktestowac/rolnopol), built from scratch with
 **Playwright + TypeScript**. It covers the app's API, its UI user journeys and frontend integration on a
 mocked API, and runs the same way locally and in GitHub Actions.
@@ -276,6 +278,8 @@ land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/e
    via `webServer`.
 3. **report**: merges the shard blob reports into one HTML report, uploaded as the `playwright-report`
    artifact.
+4. **publish-report** (main only, opt-in): publishes that report to GitHub Pages. To turn it on, set
+   Settings → Pages → Source to "GitHub Actions" and add the repository variable `PUBLISH_REPORT=true`.
 
 ## AI-assisted development
 
