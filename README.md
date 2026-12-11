@@ -19,6 +19,7 @@ npm test            # app must be running on http://localhost:3000 (or set START
 - [Architecture decisions](#architecture-decisions)
 - [Getting started](#getting-started)
 - [Project structure](#project-structure)
+- [Test strategy](#test-strategy)
 - [Test catalogue](#test-catalogue)
 - [Environments](#environments)
 - [Reporting](#reporting)
@@ -155,6 +156,40 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 ├─ .env.example / .env.ci      committed env files (.env and .env.local are gitignored)
 └─ eslint.config.mjs, .prettierrc, tsconfig.json, .nvmrc
 ```
+
+## Test strategy
+
+**What to test first: risk to the farmer.** Rolnopol is large (about 50 API route groups: animals, staff,
+finance, marketplace, messaging and more). With five scenarios, the suite covers the path every user depends on
+and the core domain object, rather than a little of everything:
+
+- **Account access** (Tests 1 and 3): without registration and login nothing else is reachable.
+- **Fields** (Tests 2, 4 and 5): the central farm resource; staff and animals are assigned to fields.
+
+**Which layer for which check.** Each check runs on the cheapest layer that can prove it:
+
+| Layer      | Used for                                                                    | Why                                                                    |
+| ---------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| API        | business rules, validation, authorization, the full create→delete lifecycle | fast and stable; the most cases live here (14 of 19)                   |
+| UI         | the two journeys a user actually clicks through                             | proves pages and backend work together; kept few because UI is slowest |
+| Mocked UI  | page states that are hard to produce on a real backend (server errors)      | exact data, no flakiness, no backend state                             |
+| Unit (own) | the framework itself: env loading, factories, mock guard, cleanup           | a broken helper fails here, not as a confusing e2e failure             |
+
+**Negative cases sit next to the happy path**: wrong password, invalid input, missing token, duplicate email. The
+registration cases are a table of the rules in Rolnopol's own validators, not guesses; the field cases showed the
+fields API has no such rules (a pinned defect).
+
+**Out of scope, deliberately:** the other modules (animals, staff, finance, marketplace, messaging…), cross-browser
+runs (Chromium only, see [Assumptions and limitations](#assumptions-and-limitations)), visual regression,
+accessibility, performance and security testing.
+
+**What I would add next**, in order:
+
+1. Response contracts: validate API responses against zod schemas, so a changed shape fails even where no assertion
+   reads that field.
+2. The next domain resources (staff, animals), reusing the same client → fixture → factory → spec pattern.
+3. Accessibility checks on the tested pages (`@axe-core/playwright`), and Firefox/WebKit projects.
+4. Visual snapshots of the mocked states, where the data is fixed and the screenshots are stable.
 
 ## Test catalogue
 
