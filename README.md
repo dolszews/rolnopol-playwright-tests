@@ -215,8 +215,10 @@ land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/e
 - **Rolnopol keeps data in JSON files** under its `data/` directory, so data accumulates across local runs.
   The suite is built for this (unique data, cleanup, assertions on own entities); CI always starts from a
   fresh checkout.
-- **Auth rate limiting:** Rolnopol rate-limits its auth endpoints. Normal runs are far below the limit;
-  very high `--repeat-each` × workers loops against one instance can hit it.
+- **Rate limiting:** Rolnopol rate-limits per IP: the whole API to 100 requests per 30 s, and login/register
+  further. Normal runs are far below it; long `--repeat-each` × workers loops hit it (HTTP 429, and users leak
+  when their teardown is refused). For those, run an unthrottled copy of Rolnopol as described in the
+  `add-ui-test` skill (`.claude/skills/add-ui-test/SKILL.md`, "Prove it is stable").
 - **Windows line endings:** `.gitattributes` forces LF, which Prettier requires. A Windows clone made before
   `.gitattributes` was added still has CRLF files and fails `format:check`; check them out again with
   `git rm --cached -r . && git reset --hard` (this discards uncommitted changes), or clone again.
