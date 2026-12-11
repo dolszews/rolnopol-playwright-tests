@@ -40,7 +40,7 @@ from `@src/fixtures`, never from `@playwright/test` (unit self-tests are the exc
   API with curl before encoding it. The plan was wrong several times about selectors, messages and
   response shapes.
 - When the app is wrong, pin the current behaviour, add an `issue` annotation, and document it in the
-  README's "Known application defect" section. Do **not** use `test.fail()`: it hides every other
+  README's "Known application defects" section. Do **not** use `test.fail()`: it hides every other
   failure, including the unmocked-call guard.
 
 ## Git and PRs

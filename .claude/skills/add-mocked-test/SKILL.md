@@ -51,7 +51,7 @@ const states = [
 
 Confirm the defect in the app source (file:line). Then pin the **current** behaviour, attach
 `{ annotation: [{ type: 'issue', description: '<defect + file:line>' }] }` to the test, and add it to the
-README's "Known application defect" section. Never use `test.fail()`: it would also hide a failing
+README's "Known application defects" section. Never use `test.fail()`: it would also hide a failing
 unmocked-call guard.
 
 ## 5. Prove it is stable
