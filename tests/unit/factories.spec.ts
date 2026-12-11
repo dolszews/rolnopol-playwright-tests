@@ -62,11 +62,18 @@ test.describe('buildField', () => {
 /** Mirrors Rolnopol helpers/validators.js isValidDisplayedName. */
 const VALID_DISPLAYED_NAME = /^[a-zA-Z0-9\s\-_]{3,20}$/;
 
+interface DisplayedNameCase {
+  /** Input before cleaning. */
+  raw: string;
+  /** What makes the input interesting; becomes part of the test title. */
+  why: string;
+}
+
 test.describe('toDisplayedName', () => {
   // Faker's en first names all keep an ASCII letter, but another locale (or a future list) may not.
-  const cases = [
-    { raw: 'QA 李雷', why: 'a name with no ASCII letters' },
-    { raw: 'QA Øæ', why: 'a name whose letters are all stripped' },
+  const cases: DisplayedNameCase[] = [
+    { raw: 'QA 李雷', why: 'a name with no ASCII letters (cleans to "QA")' },
+    { raw: 'A 李', why: 'a name that cleans to a single character' },
     { raw: '', why: 'an empty name' },
     { raw: "QA D'angelo", why: 'a name with a stripped apostrophe' },
     { raw: 'QA Bartholomew-Maximilian', why: 'a name longer than 20 characters' },
