@@ -1,7 +1,18 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { NewField } from '../api/models';
 import { UI_ROUTES } from '../config/routes';
 import { BasePage } from './BasePage';
+
+/**
+ * Wait budgets in ms. The defaults suit the real app; the page object's own unit tests lower them,
+ * because they wait for things that never happen.
+ */
+export type FieldsPageTimeouts = {
+  /** Page settled after `goto()`. Default: the `expect` timeout. */
+  load?: number;
+  /** Add-field modal opening, and then focusing the name input. */
+  modal?: number;
+};
 
 /**
  * Staff & fields page. It has no data-testid attributes, so this object falls back to
@@ -9,6 +20,12 @@ import { BasePage } from './BasePage';
  */
 export class FieldsPage extends BasePage {
   protected readonly path = UI_ROUTES.fields;
+  private readonly timeouts: FieldsPageTimeouts & { modal: number };
+
+  constructor(page: Page, timeouts: FieldsPageTimeouts = {}) {
+    super(page);
+    this.timeouts = { modal: 10_000, ...timeouts };
+  }
 
   readonly fieldsList: Locator = this.page.locator('#fieldsList');
   readonly animalsList: Locator = this.page.locator('#animalsList');
@@ -45,7 +62,9 @@ export class FieldsPage extends BasePage {
    * in between. A settled animals list means the field list will not change again.
    */
   async waitUntilLoaded(): Promise<void> {
-    await expect(this.animalsList.locator('li').filter({ hasNotText: 'Loading...' }).first()).toBeVisible();
+    await expect(this.animalsList.locator('li').filter({ hasNotText: 'Loading...' }).first()).toBeVisible({
+      timeout: this.timeouts.load,
+    });
   }
 
   async addField(field: NewField): Promise<void> {
@@ -70,9 +89,9 @@ export class FieldsPage extends BasePage {
     await expect(async () => {
       await this.openAddFieldButton.click({ timeout: 1_000 });
       await expect(this.addFieldForm).toBeVisible({ timeout: 1_000 });
-    }, 'add-field modal did not open').toPass({ timeout: 10_000 });
+    }, 'add-field modal did not open').toPass({ timeout: this.timeouts.modal });
     await expect(this.nameInput, 'add-field modal never focused the name input').toBeFocused({
-      timeout: 10_000,
+      timeout: this.timeouts.modal,
     });
   }
 

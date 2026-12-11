@@ -9,22 +9,22 @@ async function serve(page: Page, path: string, html: string): Promise<void> {
   );
 }
 
+/** Short budgets: these tests wait for something that never happens, so they wait out every timeout. */
+const fast = { load: 500, modal: 1_500 };
+
+const addFieldButton = '<button id="openAddFieldModal">Add</button>';
+
 test.describe('FieldsPage', () => {
   test('goto() says the session was not applied when the app redirects to login', async ({ page }) => {
     await serve(page, UI_ROUTES.fields, `<script>location.href = '${UI_ROUTES.login}';</script>`);
     await serve(page, UI_ROUTES.login, '<h1>Login</h1>');
 
-    await expect(new FieldsPage(page).goto()).rejects.toThrow(/not logged in.*seeded session/);
+    await expect(new FieldsPage(page, fast).goto()).rejects.toThrow(/not logged in.*seeded session/);
   });
 
   test('openAddFieldModal() gives up with a clear message when the modal never opens', async ({ page }) => {
-    test.setTimeout(25_000);
-    await serve(
-      page,
-      UI_ROUTES.fields,
-      '<button id="openAddFieldModal">Add</button><form id="addFieldForm" hidden></form>',
-    );
-    const fieldsPage = new FieldsPage(page);
+    await serve(page, UI_ROUTES.fields, `${addFieldButton}<form id="addFieldForm" hidden></form>`);
+    const fieldsPage = new FieldsPage(page, fast);
     await page.goto(UI_ROUTES.fields);
 
     await expect(fieldsPage.openAddFieldModal()).rejects.toThrow(/add-field modal did not open/);
