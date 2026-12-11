@@ -8,8 +8,9 @@ test.describe('Fields API', () => {
 
     const created = await fieldsApi.create(field);
     expect(created.status).toBe(201);
-    const { id } = expectData(created, 'create field');
-    expect(created.body.data).toMatchObject(field);
+    const createdField = expectData(created, 'create field');
+    expect(createdField).toMatchObject(field);
+    const { id } = createdField;
     expect(await fieldsApi.findByName(field.name)).toMatchObject({ id, ...field });
 
     const updated = await fieldsApi.update(id, { area: field.area + 1 });
