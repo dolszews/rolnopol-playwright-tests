@@ -15,7 +15,7 @@ const normalized = (url: string): string => new URL(url).href.replace(/\/+$/, ''
  * so a misconfigured run fails in seconds instead of after per-test timeouts.
  */
 export async function assertAppReachable(baseUrl: string, timeoutMs = 5_000): Promise<void> {
-  const hint = 'start it (see README) or run with START_APP=true';
+  const hint = 'start it (see README) or run `npm run test:with-app`';
   let response: Response;
   try {
     response = await fetch(join(baseUrl, API_ROUTES.health), { signal: AbortSignal.timeout(timeoutMs) });
