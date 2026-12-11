@@ -179,7 +179,8 @@ are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell environment** and 
   loads `.env.local`.
 - Any environment other than `local` must set `BASE_URL` in its own `.env.<TEST_ENV>` or in the shell. The default
   and `.env` point at the local app, so without this a missing `.env.staging` would quietly test localhost; the
-  run stops instead with `Invalid test env "staging": BASE_URL must be set in .env.staging or the shell`.
+  run stops instead with `Invalid test env "staging": BASE_URL must be set in .env.staging or the shell`. Like any
+  invalid env, this stops unit runs too (`TEST_ENV=staging npm run test:unit`), although they need no app.
 - `.env` is read by **every** run, unit tests included, so an invalid value there (e.g. `BASE_URL` without
   `http://`) stops even `npm run test:unit` with "Invalid test env".
 
