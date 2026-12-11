@@ -4,10 +4,8 @@ import type { NewUser } from '@src/api/models';
 const DISPLAYED_NAME_MIN = 3;
 const DISPLAYED_NAME_MAX = 20;
 
-/**
- * Rolnopol accepts 3–20 letters, digits, spaces, hyphens and underscores in displayedName. Other characters
- * are dropped; a name left too short (e.g. from a non-ASCII first name) gets random ASCII letters added.
- */
+// Rolnopol's rule: 3–20 letters, digits, spaces, hyphens, underscores. A name left too short after
+// cleaning (e.g. a non-ASCII first name) is padded with ASCII letters.
 export function toDisplayedName(raw: string): string {
   const clean = (name: string): string =>
     name
@@ -18,10 +16,6 @@ export function toDisplayedName(raw: string): string {
   return name.length >= DISPLAYED_NAME_MIN ? name : clean(`${name} ${faker.string.alpha(4)}`);
 }
 
-/**
- * A unique, valid user. The timestamp + random suffix keeps emails unique across
- * parallel workers and repeated runs against Rolnopol's persistent JSON database.
- */
 export function buildUser(overrides: Partial<NewUser> = {}): NewUser {
   return {
     email: `qa-${Date.now()}-${faker.string.alphanumeric(8).toLowerCase()}@test.local`,

@@ -4,22 +4,15 @@ import type { NewUser } from '@src/api/models';
 
 export type UserDeleter = Pick<AuthApi, 'login' | 'deleteProfile'>;
 
-/** A user to delete after the test. `token`, when known, saves a login (auth calls are rate-limited). */
 export type TrackedUser = Pick<NewUser, 'email' | 'password'> & { token?: string };
 
-/**
- * Deletes a user known by credentials (e.g. created through the UI), using its token when one is known.
- * "Nothing to delete" is only a login 401 (never registered) or 400 "Validation failed" (the app refused
- * the user as invalid). Anything else unexpected (rate limit, 5xx, 2FA, no token) throws, so leftover users
- * never go unnoticed.
- */
+// Only a login 401 (never registered) or 400 "Validation failed" (refused as invalid) means nothing to
+// delete; anything else throws, so a leftover user never goes unnoticed.
 export async function deleteTrackedUser(
   authApi: UserDeleter,
   { email, password, token }: TrackedUser,
 ): Promise<void> {
-  // A stale or rejected token falls through to a fresh login, which decides what is left to delete.
-  // A stale token cannot delete another user who got the same reused id: Rolnopol keeps one token per user
-  // id, so registering that user replaced it.
+  // Safe with reused ids: Rolnopol keeps one token per user id, so a stale token can't delete a newer user.
   if (token && (await authApi.deleteProfile(token)).status === 200) return;
 
   const login = await authApi.login(email, password);
@@ -44,7 +37,6 @@ export async function deleteTrackedUser(
   }
 }
 
-/** Users to delete after a test, one entry per email. Tracking again with a token adds the token. */
 export class UserTracker {
   private readonly byEmail = new Map<string, TrackedUser>();
 
@@ -60,7 +52,6 @@ export class UserTracker {
   }
 }
 
-/** Deletes every tracked user, even after a failure, then reports all failures in one error. */
 export async function deleteTrackedUsers(authApi: UserDeleter, users: TrackedUser[]): Promise<void> {
   const errors: unknown[] = [];
   for (const user of users) {
@@ -81,12 +72,8 @@ export async function deleteTrackedUsers(authApi: UserDeleter, users: TrackedUse
 
 export type FieldRemover = Pick<FieldsApi, 'list' | 'remove'>;
 
-/**
- * Deletes every field the user owns, then checks that none is left (DELETE answers 200 even when nothing
- * matched). Run it before deleting the user: Rolnopol's cascade should remove the fields with the user, but
- * under parallel load about 1 field in 50 outlived its owner, and a reused user id hands it to the next user.
- * Safe because each test user is fresh: its list holds only what this test created (or such an orphan).
- */
+// Rolnopol's cascade on user delete sometimes leaves a field behind under parallel load, so fields go
+// first. The second list is the proof: DELETE answers 200 even when nothing matched.
 export async function deleteOwnFields(fieldsApi: FieldRemover, owner: string): Promise<void> {
   const listed = await fieldsApi.list();
   const fields = listed.body.data;
@@ -120,10 +107,6 @@ export async function deleteOwnFields(fieldsApi: FieldRemover, owner: string): P
   }
 }
 
-/**
- * Teardown of `registeredUser`: deletes the user's fields, then the user. The user delete is attempted even
- * when the field cleanup fails, so a failed cleanup never leaks the user as well; every failure is reported.
- */
 export async function deleteRegisteredUser(
   fieldsApi: FieldRemover,
   authApi: Pick<AuthApi, 'deleteProfile'>,
@@ -146,7 +129,6 @@ export async function deleteRegisteredUser(
       );
     }
   } catch (error) {
-    // A network error must not hide the field error collected above.
     errors.push(error);
   }
 

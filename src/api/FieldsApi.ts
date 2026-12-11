@@ -19,11 +19,7 @@ export class FieldsApi extends BaseApiClient {
     return this.send('DELETE', API_ROUTES.field(id));
   }
 
-  /**
-   * Rolnopol has no GET /fields/:id, so lookups go through the owner's list.
-   * A lookup helper, not a request: it throws when the list can't be read, so "not found" is never
-   * a misread response. Negative tests call `list()` and assert the status.
-   */
+  /** Throws when the list can't be read, so "not found" is never a misread response. */
   async findByName(name: string): Promise<Field | undefined> {
     const { status, body } = await this.list();
     if (status !== 200) throw new Error(`Listing fields failed: HTTP ${status} ${JSON.stringify(body)}`);

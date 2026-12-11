@@ -1,7 +1,3 @@
-/**
- * Single source of truth for every Rolnopol URL the framework touches.
- * Specs and page objects import from here: never hard-code a path elsewhere.
- */
 export const API_ROUTES = {
   health: '/api/v1/healthcheck',
   register: '/api/v1/register',

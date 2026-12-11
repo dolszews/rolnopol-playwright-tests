@@ -10,9 +10,7 @@ export class RegisterPage extends BasePage {
   readonly displayedNameInput: Locator = this.page.getByTestId('display-name-input');
   readonly passwordInput: Locator = this.page.getByTestId('password-input');
   readonly submitButton: Locator = this.page.getByTestId('register-submit-btn');
-  /** Inline form message (validation and server errors). */
   readonly message: Locator = this.page.getByTestId('register-message');
-  /** Success is announced as a toast, after which the app redirects to the login page. */
   readonly successNotification: Locator = this.notification('Registration successful');
 
   async register(user: NewUser): Promise<void> {

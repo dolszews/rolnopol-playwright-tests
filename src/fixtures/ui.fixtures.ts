@@ -9,11 +9,9 @@ export interface UiFixtures {
   registerPage: RegisterPage;
   loginPage: LoginPage;
   profilePage: ProfilePage;
-  /** Fields page with the browser already logged in as `registeredUser`. */
   loggedInFieldsPage: FieldsPage;
 }
 
-/** Page objects against the real app. Extends the API fixtures: logged-in pages need a registered user. */
 export const uiTest = apiTest.extend<UiFixtures>({
   registerPage: async ({ page }, use) => {
     await use(new RegisterPage(page));
