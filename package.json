@@ -8,7 +8,9 @@
     "node": ">=22"
   },
   "scripts": {
+    "app:setup": "node scripts/setup-app.mjs",
     "test": "playwright test",
+    "test:with-app": "cross-env START_APP=true playwright test",
     "test:unit": "cross-env NO_APP=1 playwright test --project=unit",
     "test:api": "playwright test --project=api",
     "test:ui": "playwright test --project=ui-chromium",

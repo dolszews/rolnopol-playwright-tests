@@ -10,7 +10,8 @@ fails, and the fields API saves invalid fields (negative area, empty name) witho
 
 ```
 npm ci && npx playwright install chromium
-npm test            # app must be running on http://localhost:3000 (or set START_APP=true)
+npm run app:setup       # once: Rolnopol at the commit CI uses, into ../rolnopol
+npm run test:with-app   # Playwright starts Rolnopol, runs everything, stops it
 ```
 
 ## Contents
@@ -90,30 +91,29 @@ run without the app and gate CI.
 
 ## Getting started
 
-Requirements: **Node 22+** (see `.nvmrc`) and a Rolnopol instance.
+Requirements: **Node 22+** (see `.nvmrc`) and git.
 
 ```bash
-# 1. Rolnopol (once), next to this repo
-git clone https://github.com/jaktestowac/rolnopol ../rolnopol
-(cd ../rolnopol && npm install && cp .env.example .env)
-
-# 2. Start it in a separate terminal (it keeps running): http://localhost:3000
-#    cd ../rolnopol && npm start
-
-# 3. This framework
+# 1. This framework
 npm ci
 npx playwright install chromium
-cp .env.example .env                         # optional: defaults already point at localhost:3000
 
-# 4. Run
-npm test
+# 2. Rolnopol (once): clones it next to this repo at the commit CI tests against, installs it, creates its .env
+npm run app:setup
+
+# 3. Run: Playwright starts Rolnopol for the run and stops it afterwards
+npm run test:with-app
 ```
 
-Instead of starting Rolnopol yourself, you can let Playwright do it: `START_APP=true` (with `APP_DIR`
-pointing at the checkout, default `../rolnopol`).
+`app:setup` leaves an existing `../rolnopol` untouched; pass another folder with `npm run app:setup -- <dir>`
+and point `APP_DIR` at it. To keep Rolnopol running between runs instead, start it yourself
+(`cd ../rolnopol && npm start`, http://localhost:3000) and use `npm test`. `.env.example` lists the
+settings; the defaults already point at localhost:3000.
 
 | Script                            | What it does                                                                   |
 | --------------------------------- | ------------------------------------------------------------------------------ |
+| `npm run app:setup`               | Clone and install Rolnopol at the pinned commit (once)                         |
+| `npm run test:with-app`           | Like `npm test`, but Playwright starts and stops Rolnopol                      |
 | `npm test`                        | All projects: unit, api, ui-chromium, mocked                                   |
 | `npm run test:api`                | API tests only                                                                 |
 | `npm run test:ui`                 | UI journeys in Chromium                                                        |
@@ -152,6 +152,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 │  ├─ ui/                      Tests 3–4
 │  ├─ mocked/                  Test 5
 │  └─ unit/                    framework self-tests
+├─ scripts/setup-app.mjs       npm run app:setup: Rolnopol at the pinned CI commit, installed
 ├─ playwright.config.ts        projects, reporters, retries, artifacts, optional webServer
 ├─ .env.example / .env.ci      committed env files (.env and .env.local are gitignored)
 └─ eslint.config.mjs, .prettierrc, tsconfig.json, .nvmrc
