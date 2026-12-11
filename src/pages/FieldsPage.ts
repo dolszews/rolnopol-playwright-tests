@@ -9,6 +9,7 @@ export type FieldsPageTimeouts = {
   modal?: number;
 };
 
+// No data-testid on this page: ids where no role or label fits.
 export class FieldsPage extends BasePage {
   protected readonly path = UI_ROUTES.fields;
   private readonly timeouts: FieldsPageTimeouts & { modal: number };
@@ -61,6 +62,8 @@ export class FieldsPage extends BasePage {
   // Two races in the app (staff-fields-main.js): the button is bound late, so an early click does
   // nothing (retry until the form shows); and the handler focuses the name input only after an async
   // districts lookup, so typing earlier lets focus jump mid-fill (wait for the focus).
+  // Explicit timeouts: the config sets none for actions or toPass, so a broken flow fails with a message
+  // about the modal, not a bare test timeout. 10 s covers two sequential districts calls.
   async openAddFieldModal(): Promise<void> {
     await expect(async () => {
       await this.openAddFieldButton.click({ timeout: 1_000 });

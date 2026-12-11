@@ -1,6 +1,7 @@
 import { API_ROUTES, UI_ROUTES } from '@src/config/routes';
 
 // `base + path` like the API clients, so a path prefix such as https://host/rolnopol is kept.
+// env.ts already strips trailing slashes, but direct callers (unit tests) may pass one.
 const join = (baseUrl: string, path: string): string => `${baseUrl.replace(/\/+$/, '')}${path}`;
 
 const canonicalUrl = (url: string): string => new URL(url).href.replace(/\/+$/, '');
