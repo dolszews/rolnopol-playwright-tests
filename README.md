@@ -41,6 +41,7 @@ npm run test:with-app   # Playwright starts Rolnopol, runs everything, stops it
 | **ESLint** (`typescript-eslint` type-checked, `eslint-plugin-playwright`) | Catches floating promises, `waitForTimeout`, `force: true`, missing assertions and similar test smells.                                                |
 | **Prettier**                                                              | Consistent formatting, checked in CI.                                                                                                                  |
 | **cross-env**                                                             | npm scripts work the same on Windows and Linux.                                                                                                        |
+| **husky** + **lint-staged** + **commitlint**                              | Git hooks: ESLint and Prettier fix the staged files on commit, and the message must follow Conventional Commits. CI stays the real gate.               |
 | **GitHub Actions**                                                        | Quality gate, then sharded e2e against a pinned Rolnopol commit, then one merged HTML report.                                                          |
 
 **Why two TypeScript packages:** TypeScript 7, the native compiler, does the type check (`npm run typecheck`).
@@ -139,6 +140,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 .
 ├─ .claude/skills/             AI-assistant procedures: add-api/ui/mocked-test, review-changes
 ├─ .github/workflows/e2e.yml   CI: quality gate → sharded e2e → merged HTML report
+├─ .husky/                    git hooks: pre-commit (lint-staged), commit-msg (commitlint)
 ├─ CLAUDE.md                   rules for changing the code (+ src/CLAUDE.md, tests/CLAUDE.md per layer)
 ├─ config/
 │  ├─ env.ts                   loadEnv(): defaults < .env < .env.<TEST_ENV> < shell, validated by zod

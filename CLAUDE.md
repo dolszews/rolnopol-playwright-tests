@@ -57,6 +57,8 @@ from `@src/fixtures`, never from `@playwright/test` (unit self-tests are the exc
 
 - Conventional Commits: `feat(scope):`, `fix(scope):`, `test(api|ui|mocked|unit):`, `chore:`, `ci:`, `docs:`,
   `refactor:`. Keep commits small: one logical change each (e.g. client, then fixture, then spec).
+- Git hooks (husky, installed by `npm install`): pre-commit runs ESLint and Prettier on staged files, commit-msg
+  runs commitlint. Fix what they report; don't bypass them with `--no-verify`.
 - One branch per feature (`feat/…`, `test/…`, `fix/…`, `ci/…`, `docs/…`) and one PR each.
   The repository owner merges; never merge yourself.
 - Never commit `.env.local` or other secrets. Only `.env.example` and `.env.ci` are tracked.
