@@ -49,8 +49,32 @@ test.describe('loadEnv', () => {
   });
 
   test('keeps a path in API_BASE_URL, which the API clients append to', () => {
-    const dir = dirWith({ '.env.ci': 'API_BASE_URL=https://proxy.example.com/rolnopol/\n' });
-    expect(loadEnv('ci', dir, NO_SHELL_VARS).API_BASE_URL).toBe('https://proxy.example.com/rolnopol');
+    const dir = dirWith({ '.env.local': 'API_BASE_URL=https://proxy.example.com/rolnopol/\n' });
+    expect(loadEnv('local', dir, NO_SHELL_VARS).API_BASE_URL).toBe('https://proxy.example.com/rolnopol');
+  });
+
+  // A non-local run must name its target: the default and a shared .env point at the local app, so a
+  // forgotten .env.staging would silently test localhost instead of staging.
+  test('a non-local env without its own BASE_URL fails instead of falling back to localhost', () => {
+    expect(() => loadEnv('staging', dirWith(), NO_SHELL_VARS)).toThrow(
+      /Invalid test env "staging": BASE_URL must be set in \.env\.staging or the shell/,
+    );
+  });
+
+  test('a mistyped TEST_ENV is reported as unknown, not as a missing BASE_URL', () => {
+    expect(() => loadEnv('stagng', dirWith(), NO_SHELL_VARS)).toThrow(
+      /^Invalid test env "stagng": TEST_ENV must be one of local, ci, staging$/,
+    );
+  });
+
+  test('a BASE_URL in the shared .env does not count as the target of a non-local env', () => {
+    const dir = dirWith({ '.env': 'BASE_URL=http://localhost:3000\n' });
+    expect(() => loadEnv('staging', dir, NO_SHELL_VARS)).toThrow(/BASE_URL must be set in \.env\.staging/);
+  });
+
+  test('a non-local env accepts BASE_URL from the shell', () => {
+    const env = loadEnv('staging', dirWith(), { BASE_URL: 'https://staging.example.com' });
+    expect(env.BASE_URL).toBe('https://staging.example.com');
   });
 
   test('process.env overrides file values', () => {
@@ -75,8 +99,8 @@ test.describe('loadEnv', () => {
   });
 
   test('parses START_APP and WORKERS from strings', () => {
-    const dir = dirWith({ '.env.ci': 'START_APP=true\nWORKERS=3\n' });
-    const env = loadEnv('ci', dir, NO_SHELL_VARS);
+    const dir = dirWith({ '.env.local': 'START_APP=true\nWORKERS=3\n' });
+    const env = loadEnv('local', dir, NO_SHELL_VARS);
     expect(env.START_APP).toBe(true);
     expect(env.WORKERS).toBe(3);
   });
