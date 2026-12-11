@@ -61,6 +61,12 @@ test.describe('loadEnv', () => {
     );
   });
 
+  test('a mistyped TEST_ENV is reported as unknown, not as a missing BASE_URL', () => {
+    expect(() => loadEnv('stagng', dirWith(), NO_SHELL_VARS)).toThrow(
+      /^Invalid test env "stagng": TEST_ENV must be one of local, ci, staging$/,
+    );
+  });
+
   test('a BASE_URL in the shared .env does not count as the target of a non-local env', () => {
     const dir = dirWith({ '.env': 'BASE_URL=http://localhost:3000\n' });
     expect(() => loadEnv('staging', dir, NO_SHELL_VARS)).toThrow(/BASE_URL must be set in \.env\.staging/);
