@@ -23,6 +23,14 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['../*'], message: 'Use the @src/* or @config/* alias; ./ is fine within a folder.' },
+          ],
+        },
+      ],
     },
   },
   {

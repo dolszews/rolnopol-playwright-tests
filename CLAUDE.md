@@ -66,4 +66,5 @@ from `@src/fixtures`, never from `@playwright/test` (unit self-tests are the exc
   supports `<6.1`). Use `npm run typecheck` for 7 and `npx tsc6` for 6.0; don't rely on bare `npx tsc`, which
   either package can provide. For VS Code's workspace TypeScript, point `typescript.tsdk` at
   `node_modules/@typescript/old/lib` (`node_modules/typescript/lib` has no `tsserver.js`).
-- No `baseUrl` in tsconfig; path aliases `@src/*` and `@config/*` are relative.
+- No `baseUrl` in tsconfig; path aliases `@src/*` and `@config/*` are relative. Import across folders through
+  them; `../` imports fail lint (`no-restricted-imports`), `./` within a folder is fine.
