@@ -12,7 +12,7 @@ test.beforeAll(async ({ playwright }) => {
   api = new FieldsApi(request, (await login.json()).data.token);
 });
 
-test('creates several fields @api', async ({ page }) => {
+test('creates several fields', { tag: '@api' }, async ({ page }) => {
   for (const name of ['North', 'South', 'East']) {
     const res = await api.create({ name, area: 10 });
     expect(res.status).toBe(201);

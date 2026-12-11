@@ -52,21 +52,17 @@ const states: FieldsApiState[] = [
   },
 ];
 
-test.describe('Fields page on a mocked API', () => {
+test.describe('Fields page on a mocked API', { tag: '@mocked' }, () => {
   for (const { state, knownBug, arrange, assert } of states) {
     const annotation = knownBug ? [{ type: 'issue', description: knownBug }] : [];
 
-    test(
-      `renders the "${state}" state of the fields API @mocked`,
-      { annotation },
-      async ({ mockedFieldsPage }) => {
-        const { page, api } = mockedFieldsPage;
-        await arrange(api);
+    test(`renders the "${state}" state of the fields API`, { annotation }, async ({ mockedFieldsPage }) => {
+      const { page, api } = mockedFieldsPage;
+      await arrange(api);
 
-        await page.goto();
+      await page.goto();
 
-        await assert(page, api);
-      },
-    );
+      await assert(page, api);
+    });
   }
 });

@@ -108,7 +108,7 @@ The reference pattern is `tests/mocked/fields.mocked.spec.ts`. A clean parameter
 - A typed case interface and a `const cases: Case[]` array: the data reads as a table, separate from the loop.
 - One `test()` per case, generated at describe level (`for (const c of cases) test(...)`), never a loop of
   assertions inside one test (the first failure hides the rest and the report shows one test).
-- Unique, readable titles built from the case (`renders the "${state}" state ... @mocked`), so the
+- Unique, readable titles built from the case (`renders the "${state}" state ...`), so the
   report, `-g` and `--repeat-each` address each case.
 - Per-case behaviour expressed as data or small `arrange`/`assert` callbacks, not `if (case.x)` branches
   in the test body. Expectations in a callback named `assert` (ESLint counts it as an assertion).

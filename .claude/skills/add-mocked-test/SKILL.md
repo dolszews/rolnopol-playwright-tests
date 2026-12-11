@@ -31,7 +31,7 @@ Commit: `feat(config): register routes...`, `feat(mocks): add default mocks for 
 
 ## 3. The spec
 
-`tests/mocked/<page>.mocked.spec.ts`, title ending in `@mocked`. Prefer one parameterized scenario over
+`tests/mocked/<page>.mocked.spec.ts`, its `describe` tagged `{ tag: '@mocked' }`. Prefer one parameterized scenario over
 the API states:
 
 ```ts
