@@ -1,8 +1,9 @@
 import { API_ROUTES, UI_ROUTES } from '../src/config/routes';
 
 /**
- * Joins a base URL and a route the same way the API clients do (`base + path`), so a path prefix
- * such as `https://host/rolnopol` is kept. Trailing slashes are already stripped by `config/env.ts`.
+ * Joins a base URL and an API route the same way the API clients do (`base + path`), so a path prefix
+ * such as `https://host/rolnopol` is kept. `config/env.ts` strips trailing slashes too; this strips them
+ * again for direct callers such as the unit tests.
  */
 const join = (baseUrl: string, path: string): string => `${baseUrl.replace(/\/+$/, '')}${path}`;
 
@@ -29,11 +30,16 @@ export async function assertAppReachable(baseUrl: string, timeoutMs = 5_000): Pr
   }
 }
 
-/** Probes the login page: a 2xx (after redirects) means the Rolnopol UI is served at this address. */
+/**
+ * Probes the login page: a 2xx (after redirects) means the Rolnopol UI is served at this address.
+ * The URL is resolved like `page.goto()` resolves it (`new URL(route, baseURL)`), so the probe checks
+ * the page the UI tests will open.
+ */
 async function assertUiReachable(baseUrl: string, timeoutMs: number): Promise<void> {
   let status: number;
   try {
-    status = (await fetch(join(baseUrl, UI_ROUTES.login), { signal: AbortSignal.timeout(timeoutMs) })).status;
+    status = (await fetch(new URL(UI_ROUTES.login, baseUrl), { signal: AbortSignal.timeout(timeoutMs) }))
+      .status;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`Rolnopol UI not reachable at ${baseUrl} (${reason}) – check BASE_URL`, { cause: error });

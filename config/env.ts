@@ -14,10 +14,24 @@ const booleanFromString = z
 /** Trailing slashes are stripped so `${BASE_URL}${path}` never produces `//api/...`. */
 const baseUrl = z.url().transform((url) => url.replace(/\/+$/, ''));
 
+/**
+ * The UI address must be a bare origin: `page.goto('/x')` resolves against the host root and drops any
+ * path, and Rolnopol's frontend uses absolute paths (`/login.html`), so it can't be served under one.
+ * `API_BASE_URL` may keep a path (e.g. behind a proxy): the API clients append routes to it.
+ */
+const uiBaseUrl = z
+  .url()
+  .refine((url) => {
+    if (!URL.canParse(url)) return true; // z.url() already reports it
+    const { pathname, search, hash } = new URL(url);
+    return /^\/*$/.test(pathname) && !search && !hash;
+  }, 'must be an origin with no path (e.g. http://localhost:3000)')
+  .transform((url) => url.replace(/\/+$/, ''));
+
 const schema = z
   .object({
     TEST_ENV: z.enum(ENV_NAMES),
-    BASE_URL: baseUrl,
+    BASE_URL: uiBaseUrl,
     API_BASE_URL: baseUrl.optional(),
     START_APP: booleanFromString.default(false),
     APP_DIR: z.string().min(1).default('../rolnopol'),

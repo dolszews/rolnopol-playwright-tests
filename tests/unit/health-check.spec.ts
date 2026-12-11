@@ -85,9 +85,9 @@ test.describe('assertEnvironmentReachable', () => {
     const api = await startServer(200, apiSeen);
     const ui = await startServer(200, uiSeen);
     try {
-      await assertEnvironmentReachable({ BASE_URL: `${ui.url}/app`, API_BASE_URL: api.url });
+      await assertEnvironmentReachable({ BASE_URL: ui.url, API_BASE_URL: api.url });
       expect(apiSeen).toEqual([API_ROUTES.health]);
-      expect(uiSeen).toEqual([`/app${UI_ROUTES.login}`]);
+      expect(uiSeen).toEqual([UI_ROUTES.login]);
     } finally {
       api.server.close();
       ui.server.close();
