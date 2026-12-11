@@ -4,7 +4,7 @@ import { FieldsApi } from '../api/FieldsApi';
 import type { NewUser, User } from '../api/models';
 import { seedUiSession } from '../auth/session';
 import { buildUser } from '../data/factories/user.factory';
-import { deleteTrackedUser } from './cleanup';
+import { deleteTrackedUsers, UserTracker } from './cleanup';
 import { mockFieldsPageDefaults } from '../mocks/fieldsPageDefaults';
 import { type MockApi, mockApi } from '../mocks/mockApi';
 import { FieldsPage } from '../pages/FieldsPage';
@@ -16,7 +16,12 @@ export type RegisteredUser = NewUser & { token: string; id: User['id'] };
 
 /** Users created outside the API fixtures (e.g. through the UI), deleted after the test. */
 export interface UserCleanup {
-  track(user: Pick<NewUser, 'email' | 'password'>): void;
+  /**
+   * Call right after `buildUser()`. Call again with the user's token once the test has one:
+   * cleanup then deletes with it and skips a rate-limited login. Pass the **latest** token: Rolnopol keeps
+   * one token per user, so every login or registration invalidates the earlier ones.
+   */
+  track(user: Pick<NewUser, 'email' | 'password'>, token?: string): void;
 }
 
 interface Fixtures {
@@ -51,6 +56,7 @@ export const test = base.extend<Fixtures>({
     const user = buildUser();
     const { status, body } = await authApi.register(user);
     expect(status, `register ${user.email}: ${JSON.stringify(body)}`).toBe(201);
+    expect(body.data, `register ${user.email} returned no data: ${JSON.stringify(body)}`).toBeDefined();
     const { token, user: created } = body.data!;
 
     await use({ ...user, token, id: created.id });
@@ -72,10 +78,10 @@ export const test = base.extend<Fixtures>({
   },
 
   cleanupUsers: async ({ authApi }, use) => {
-    const tracked: Pick<NewUser, 'email' | 'password'>[] = [];
-    await use({ track: (user) => tracked.push(user) });
+    const tracker = new UserTracker();
+    await use({ track: (user, token) => tracker.track(user, token) });
 
-    for (const user of tracked) await deleteTrackedUser(authApi, user);
+    await deleteTrackedUsers(authApi, tracker.users);
   },
 
   registerPage: async ({ page }, use) => {

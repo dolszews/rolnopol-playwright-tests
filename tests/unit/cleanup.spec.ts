@@ -1,55 +1,152 @@
 import { expect, test } from '@playwright/test';
 import type { ApiResponse } from '@src/api/BaseApiClient';
-import type { AuthData } from '@src/api/models';
-import { deleteTrackedUser, type UserDeleter } from '@src/fixtures/cleanup';
+import type { ApiEnvelope, AuthData } from '@src/api/models';
+import { deleteTrackedUser, deleteTrackedUsers, type UserDeleter, UserTracker } from '@src/fixtures/cleanup';
 
 const user = { email: 'qa@test.local', password: 'Secret123!' };
 
-function fakeAuthApi(loginStatus: number, deleteStatus = 200): UserDeleter & { deleted: string[] } {
+type FakeOptions = {
+  /** Status of the cleanup login. */
+  loginStatus?: number;
+  /** Body of the cleanup login; defaults to a token for 200 and nothing otherwise. */
+  loginBody?: Partial<ApiEnvelope<AuthData>>;
+  /** Delete status per token; tokens not listed get 200. */
+  deleteStatus?: Record<string, number>;
+};
+
+function fakeAuthApi({ loginStatus = 200, loginBody, deleteStatus = {} }: FakeOptions = {}): UserDeleter & {
+  logins: string[];
+  deleted: string[];
+} {
+  const logins: string[] = [];
   const deleted: string[] = [];
   return {
+    logins,
     deleted,
-    login: () =>
-      Promise.resolve({
+    login: (email: string) => {
+      logins.push(email);
+      return Promise.resolve({
         status: loginStatus,
         body: {
           success: loginStatus === 200,
           timestamp: '',
-          data: loginStatus === 200 ? ({ token: 't-1' } as AuthData) : undefined,
+          data: loginStatus === 200 ? ({ token: `t-${email}` } as AuthData) : undefined,
+          ...loginBody,
         },
-      } satisfies ApiResponse<AuthData>),
+      } satisfies ApiResponse<AuthData>);
+    },
     deleteProfile: (token: string) => {
-      deleted.push(token);
-      return Promise.resolve({
-        status: deleteStatus,
-        body: { success: deleteStatus === 200, timestamp: '' },
-      });
+      const status = deleteStatus[token] ?? 200;
+      if (status === 200) deleted.push(token);
+      return Promise.resolve({ status, body: { success: status === 200, timestamp: '' } });
     },
   };
 }
 
 test.describe('deleteTrackedUser', () => {
   test('logs in and deletes the user', async () => {
-    const api = fakeAuthApi(200);
+    const api = fakeAuthApi();
     await deleteTrackedUser(api, user);
-    expect(api.deleted).toEqual(['t-1']);
+    expect(api.deleted).toEqual(['t-qa@test.local']);
+  });
+
+  test('deletes with a known token without logging in again', async () => {
+    const api = fakeAuthApi();
+    await deleteTrackedUser(api, { ...user, token: 'known' });
+    expect(api.logins).toEqual([]);
+    expect(api.deleted).toEqual(['known']);
+  });
+
+  test('falls back to logging in when the known token is rejected', async () => {
+    const api = fakeAuthApi({ deleteStatus: { stale: 403 } });
+    await deleteTrackedUser(api, { ...user, token: 'stale' });
+    expect(api.logins).toEqual(['qa@test.local']);
+    expect(api.deleted).toEqual(['t-qa@test.local']);
   });
 
   test('skips a user that does not exist (test failed before registering)', async () => {
-    const api = fakeAuthApi(401);
+    const api = fakeAuthApi({ loginStatus: 401 });
     await deleteTrackedUser(api, user);
     expect(api.deleted).toEqual([]);
   });
 
+  test('skips a user the app refused as invalid (login answers 400 "Validation failed")', async () => {
+    const api = fakeAuthApi({
+      loginStatus: 400,
+      loginBody: { error: 'Validation failed: Invalid email format' },
+    });
+    await deleteTrackedUser(api, user);
+    expect(api.deleted).toEqual([]);
+  });
+
+  test('fails loudly on a 400 that is not a validation failure', async () => {
+    const api = fakeAuthApi({ loginStatus: 400, loginBody: { error: 'Bad request' } });
+    await expect(deleteTrackedUser(api, user)).rejects.toThrow(/login HTTP 400/);
+  });
+
   for (const status of [429, 500]) {
     test(`fails loudly when login answers ${status}, instead of leaking the user`, async () => {
-      await expect(deleteTrackedUser(fakeAuthApi(status), user)).rejects.toThrow(
+      await expect(deleteTrackedUser(fakeAuthApi({ loginStatus: status }), user)).rejects.toThrow(
         new RegExp(`Cleanup of qa@test.local failed: login HTTP ${status}`),
       );
     });
   }
 
+  test('names two-factor auth when login answers with a 2FA challenge', async () => {
+    // Rolnopol's real challenge: 202, success false, data.twoFactorRequired and no token.
+    const api = fakeAuthApi({
+      loginStatus: 202,
+      loginBody: { data: { twoFactorRequired: true, method: 'totp' } as unknown as AuthData },
+    });
+    await expect(deleteTrackedUser(api, user)).rejects.toThrow(/login needs two-factor auth/);
+  });
+
+  test('names the missing token when login answers 200 without one', async () => {
+    const api = fakeAuthApi({ loginBody: { data: {} as AuthData } });
+    await expect(deleteTrackedUser(api, user)).rejects.toThrow(/login returned no token/);
+  });
+
   test('fails loudly when the delete itself fails', async () => {
-    await expect(deleteTrackedUser(fakeAuthApi(200, 500), user)).rejects.toThrow(/delete HTTP 500/);
+    const api = fakeAuthApi({ deleteStatus: { 't-qa@test.local': 500 } });
+    await expect(deleteTrackedUser(api, user)).rejects.toThrow(/delete HTTP 500/);
+  });
+});
+
+test.describe('deleteTrackedUsers', () => {
+  test('tries every user and reports all failures together', async () => {
+    const api = fakeAuthApi({ deleteStatus: { 't-a@test.local': 500, 't-c@test.local': 500 } });
+    const users = ['a', 'b', 'c'].map((name) => ({ email: `${name}@test.local`, password: 'Secret123!' }));
+
+    const failure = await deleteTrackedUsers(api, users).catch((error: unknown) => error);
+
+    expect(api.deleted).toEqual(['t-b@test.local']);
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).message).toMatch(/2 of 3 tracked users/);
+    expect((failure as AggregateError).errors.map(String)).toEqual([
+      expect.stringContaining('a@test.local'),
+      expect.stringContaining('c@test.local'),
+    ]);
+  });
+
+  test('passes when every user is deleted', async () => {
+    const api = fakeAuthApi();
+    await deleteTrackedUsers(api, [user]);
+    expect(api.deleted).toEqual(['t-qa@test.local']);
+  });
+});
+
+test.describe('UserTracker', () => {
+  test('tracking the same user again with a token adds the token, not a second user', () => {
+    const tracker = new UserTracker();
+    tracker.track(user);
+    tracker.track(user, 'tok');
+    expect(tracker.users).toEqual([{ ...user, token: 'tok' }]);
+  });
+
+  test('keeps a known token when the user is tracked again without one', () => {
+    const tracker = new UserTracker();
+    tracker.track(user, 'tok');
+    tracker.track(user);
+    expect(tracker.users).toEqual([{ ...user, token: 'tok' }]);
   });
 });
