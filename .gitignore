@@ -11,3 +11,6 @@ playwright/.cache/
 .superpowers/
 .vscode/
 docs/superpowers/
+
+# Local working material, kept out of the submission: the recruitment brief.
+docs/project-task.md
