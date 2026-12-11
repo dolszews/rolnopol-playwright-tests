@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { buildField } from '@src/data/factories/field.factory';
-import { buildUser } from '@src/data/factories/user.factory';
+import { buildUser, toDisplayedName } from '@src/data/factories/user.factory';
 
 test.describe('buildUser', () => {
   test('generates 200 unique users', () => {
@@ -56,5 +56,35 @@ test.describe('buildField', () => {
 
   test('overrides win over generated values', () => {
     expect(buildField({ area: 7 }).area).toBe(7);
+  });
+});
+
+/** Mirrors Rolnopol helpers/validators.js isValidDisplayedName. */
+const VALID_DISPLAYED_NAME = /^[a-zA-Z0-9\s\-_]{3,20}$/;
+
+interface DisplayedNameCase {
+  /** Input before cleaning. */
+  raw: string;
+  /** What makes the input interesting; becomes part of the test title. */
+  why: string;
+}
+
+test.describe('toDisplayedName', () => {
+  // Faker's en first names all keep an ASCII letter, but another locale (or a future list) may not.
+  const cases: DisplayedNameCase[] = [
+    { raw: 'QA 李雷', why: 'a name with no ASCII letters (cleans to "QA")' },
+    { raw: 'A 李', why: 'a name that cleans to a single character' },
+    { raw: '', why: 'an empty name' },
+    { raw: "QA D'angelo", why: 'a name with a stripped apostrophe' },
+    { raw: 'QA Bartholomew-Maximilian', why: 'a name longer than 20 characters' },
+  ];
+  for (const { raw, why } of cases) {
+    test(`returns a name Rolnopol accepts for ${why}`, () => {
+      expect(toDisplayedName(raw)).toMatch(VALID_DISPLAYED_NAME);
+    });
+  }
+
+  test('keeps a valid name as it is', () => {
+    expect(toDisplayedName('QA Anna')).toBe('QA Anna');
   });
 });

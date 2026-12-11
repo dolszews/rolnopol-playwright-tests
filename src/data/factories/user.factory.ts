@@ -1,14 +1,21 @@
 import { faker } from '@faker-js/faker';
 import type { NewUser } from '../../api/models';
 
+const DISPLAYED_NAME_MIN = 3;
 const DISPLAYED_NAME_MAX = 20;
 
-/** Rolnopol accepts only letters, digits, spaces, hyphens and underscores in displayedName. */
-function toDisplayedName(raw: string): string {
-  return raw
-    .replace(/[^a-zA-Z0-9 _-]/g, '')
-    .slice(0, DISPLAYED_NAME_MAX)
-    .trim();
+/**
+ * Rolnopol accepts 3–20 letters, digits, spaces, hyphens and underscores in displayedName. Other characters
+ * are dropped; a name left too short (e.g. from a non-ASCII first name) gets random ASCII letters added.
+ */
+export function toDisplayedName(raw: string): string {
+  const clean = (name: string): string =>
+    name
+      .replace(/[^a-zA-Z0-9 _-]/g, '')
+      .slice(0, DISPLAYED_NAME_MAX)
+      .trim();
+  const name = clean(raw);
+  return name.length >= DISPLAYED_NAME_MIN ? name : clean(`${name} ${faker.string.alpha(4)}`);
 }
 
 /**
