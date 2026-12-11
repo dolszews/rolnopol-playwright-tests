@@ -143,7 +143,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 ├─ config/
 │  ├─ env.ts                   loadEnv(): defaults < .env < .env.<TEST_ENV> < shell, validated by zod
 │  ├─ health-check.ts          assertEnvironmentReachable(): fail-fast API (+ separate UI) check
-│  └─ global-setup.ts          runs the health check once before the suite
+│  └─ global-setup.ts          health check, then waits for a fresh rate-limit window
 ├─ src/
 │  ├─ config/routes.ts         every API path and UI route, defined once
 │  ├─ api/                     BaseApiClient (token, envelope, never throws), AuthApi, FieldsApi, models
@@ -309,7 +309,9 @@ and CI gates the result. The assistant is a tool here: the design decisions are 
   The suite is built for this (unique data, cleanup, assertions on own entities); CI always starts from a
   fresh checkout.
 - **Rate limiting:** Rolnopol rate-limits per IP: the whole API to 100 requests per 30 s, and login/register
-  further. Normal runs are far below it; long `--repeat-each` × workers loops hit it (HTTP 429, and users leak
+  further. One full run uses about 60 API requests, so before the suite starts the global setup checks the
+  window and, if an earlier run used part of it, waits for the reset (at most 30 s, with a line saying so).
+  Back-to-back runs therefore pass. Long `--repeat-each` × workers loops hit it (HTTP 429, and users leak
   when their teardown is refused). For those, run an unthrottled copy of Rolnopol as described in the
   `add-ui-test` skill (`.claude/skills/add-ui-test/SKILL.md`, "Prove it is stable").
 - **Windows line endings:** `.gitattributes` forces LF, which Prettier requires. A Windows clone made before
