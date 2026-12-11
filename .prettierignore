@@ -6,6 +6,5 @@ blob-report/
 all-blob-reports/
 .superpowers/
 docs/
-project-task.md
 # Skill eval fixtures: deliberately broken specs, not part of the project
 .claude/skills/*/evals/
