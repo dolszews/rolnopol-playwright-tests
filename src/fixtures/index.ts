@@ -18,7 +18,8 @@ export type RegisteredUser = NewUser & { token: string; id: User['id'] };
 export interface UserCleanup {
   /**
    * Call right after `buildUser()`. Call again with the user's token once the test has one:
-   * cleanup then deletes with it and skips a rate-limited login.
+   * cleanup then deletes with it and skips a rate-limited login. Pass the **latest** token: Rolnopol keeps
+   * one token per user, so every login or registration invalidates the earlier ones.
    */
   track(user: Pick<NewUser, 'email' | 'password'>, token?: string): void;
 }

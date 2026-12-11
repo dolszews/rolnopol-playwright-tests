@@ -7,8 +7,6 @@ test.describe('Authentication API', () => {
     cleanupUsers.track(user);
 
     const registration = await authApi.register(user);
-    // Lets cleanup delete with this token instead of a rate-limited login.
-    cleanupUsers.track(user, registration.body.data?.token);
     expect(registration.status).toBe(201);
     expect(registration.body.data?.user).toMatchObject({
       email: user.email,
@@ -17,6 +15,8 @@ test.describe('Authentication API', () => {
     expect(registration.body.data?.user).not.toHaveProperty('password');
 
     const login = await authApi.login(user.email, user.password);
+    // The login replaced the registration token: hand cleanup this one so it skips a rate-limited login.
+    cleanupUsers.track(user, login.body.data?.token);
     expect(login.status).toBe(200);
     expect(login.body.success).toBe(true);
     expect(login.body.data?.token).toEqual(expect.any(String));
