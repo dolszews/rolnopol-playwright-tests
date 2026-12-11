@@ -157,3 +157,59 @@ Blocker: wrong behaviour, a failing or flaky test, a broken rule that will cost 
 against the real DB, missing cleanup, leaked secret). Should-fix: maintainability or clarity that is
 cheap now. Nit: taste. End with a merge plan: order, merge method, and anything to do first.
 For a stack, say how it should be merged (see `references/stacked-prs.md`).
+
+### Save the review
+
+Write each PR's review to `docs/local/reviews/` (git-excluded, so it is never committed), one file per PR:
+
+- Name: `pr-<n>-<slug>.md`. `<n>` is the PR number without padding; `<slug>` is a short lowercase
+  kebab-case summary of what the PR does, taken from its title without the Conventional Commits type, scope
+  or trailing "(Test n)" (e.g. `fix(mocks): method-scoped mocks, per-request timestamps, servedCalls` →
+  `pr-22-method-scoped-mocks-and-served-calls.md`). Keep it to roughly 2–7 words.
+- If a file for that PR already exists, this is a re-review: add a round to that file (see below) rather
+  than creating a second file.
+- With no PR yet, hold the review in the conversation; save it once the PR has a number.
+
+Start the file with this header, then the verdict, then `## Evidence`, findings and merge plan:
+
+```
+# Review: PR #<n> — <PR title>
+
+- PR: <PR URL>
+- Branch: `<head branch>` (base `<base>`)
+- Date: <YYYY-MM-DD>
+- Method: how it was checked (skill, trial merge, what was run or only read)
+
+Verdict: **READY | READY AFTER FIXES | NOT READY**. One-sentence reason.
+```
+
+### Re-reviews (round 2 and later)
+
+The first review is round 1. Each re-review appends a section to the end of the same file:
+
+```
+## Round <k> — <YYYY-MM-DD>
+
+- Head: <short sha> · Method: full | partial: commits <from>..<to> (say why partial)
+
+Verdict: **…**. One-sentence reason.
+
+### Evidence
+### Earlier findings
+- [fixed <sha>] path:line — short title
+- [still open] path:line — short title (what is still wrong)
+- [won't fix] path:line — short title (the agreed reason)
+- [obsolete] path:line — short title (the code is gone or the finding no longer applies)
+### New findings
+- [blocker|should-fix|nit] path:line — what is wrong, why it matters, the fix
+### Merge plan
+```
+
+- Full by default: re-run the whole gate, the affected projects ×3 and CI, and re-read the whole PR diff,
+  not only the commits added since the last round. Fixes can break code that was fine before. Run a
+  partial round only when the user asks for one, and say so in its Method line.
+- Give every finding from all earlier rounds that is not yet closed a status, and check each status
+  against the current code. A finding counts as fixed only when the code shows it. Re-list a
+  `still open` finding in each later round until it is closed.
+- Do not edit earlier rounds; they are the record. The only change above the new round is the verdict
+  line under the header, which always shows the latest round's verdict, followed by `(round <k>)`.
