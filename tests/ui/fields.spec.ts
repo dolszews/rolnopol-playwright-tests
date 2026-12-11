@@ -8,10 +8,14 @@ test.describe('Fields management', { tag: '@ui' }, () => {
   }) => {
     const field = buildField();
 
-    await loggedInFieldsPage.goto();
-    await loggedInFieldsPage.addField(field);
+    await test.step('add the field in the UI', async () => {
+      await loggedInFieldsPage.goto();
+      await loggedInFieldsPage.addField(field);
+      await expect(loggedInFieldsPage.fieldRow(field.name)).toBeVisible();
+    });
 
-    await expect(loggedInFieldsPage.fieldRow(field.name)).toBeVisible();
-    expect(await fieldsApi.findByName(field.name)).toMatchObject(field);
+    await test.step('check it is stored in the backend', async () => {
+      expect(await fieldsApi.findByName(field.name)).toMatchObject(field);
+    });
   });
 });

@@ -9,6 +9,8 @@ A spec reads like the business scenario it covers. Everything technical comes fr
 - No selectors, no `page.locator(...)`, no URL paths: use page objects and `API_ROUTES`/`UI_ROUTES`.
 - No literal test data: build it with `buildUser()` / `buildField()` (pass overrides if a value matters).
   Expected app messages (e.g. `'Invalid credentials'`) are assertions, so they may stay in the spec.
+- A test with several business steps wraps each in `await test.step('…', async () => { … })`, named in
+  business terms; a step can return a value the next one needs. One-step tests need none.
 - Tag every test with its layer through the `tag` option, once per file on the `describe`:
   `test.describe('Fields API', { tag: '@api' }, …)` (`@api`, `@ui`, `@mocked`). Not in the title: the tag option
   shows as a label in the report, and `--grep @api` still selects it.
