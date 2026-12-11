@@ -1,4 +1,5 @@
 import type { AuthApi } from '../api/AuthApi';
+import type { FieldsApi } from '../api/FieldsApi';
 import type { NewUser } from '../api/models';
 
 export type UserDeleter = Pick<AuthApi, 'login' | 'deleteProfile'>;
@@ -76,4 +77,79 @@ export async function deleteTrackedUsers(authApi: UserDeleter, users: TrackedUse
         errors.map((e) => (e instanceof Error ? e.message : String(e))).join(' | '),
     );
   }
+}
+
+export type FieldRemover = Pick<FieldsApi, 'list' | 'remove'>;
+
+/**
+ * Deletes every field the user owns, then checks that none is left (DELETE answers 200 even when nothing
+ * matched). Run it before deleting the user: Rolnopol's cascade should remove the fields with the user, but
+ * under parallel load about 1 field in 50 outlived its owner, and a reused user id hands it to the next user.
+ * Safe because each test user is fresh: its list holds only what this test created (or such an orphan).
+ */
+export async function deleteOwnFields(fieldsApi: FieldRemover, owner: string): Promise<void> {
+  const listed = await fieldsApi.list();
+  const fields = listed.body.data;
+  if (listed.status !== 200 || !Array.isArray(fields)) {
+    throw new Error(
+      `Field cleanup of ${owner} failed: list HTTP ${listed.status} ${JSON.stringify(listed.body)}`,
+    );
+  }
+  if (fields.length === 0) return;
+
+  for (const { id } of fields) {
+    const removal = await fieldsApi.remove(id);
+    if (removal.status !== 200) {
+      throw new Error(
+        `Field cleanup of ${owner} failed: delete of field ${id} HTTP ${removal.status} ${JSON.stringify(removal.body)}`,
+      );
+    }
+  }
+
+  const after = await fieldsApi.list();
+  const left = after.body.data;
+  if (after.status !== 200 || !Array.isArray(left)) {
+    throw new Error(
+      `Field cleanup of ${owner} failed: list HTTP ${after.status} ${JSON.stringify(after.body)}`,
+    );
+  }
+  if (left.length > 0) {
+    throw new Error(
+      `Field cleanup of ${owner} failed: user still owns fields ${left.map((f) => f.id).join(', ')}`,
+    );
+  }
+}
+
+/**
+ * Teardown of `registeredUser`: deletes the user's fields, then the user. The user delete is attempted even
+ * when the field cleanup fails, so a failed cleanup never leaks the user as well; every failure is reported.
+ */
+export async function deleteRegisteredUser(
+  fieldsApi: FieldRemover,
+  authApi: Pick<AuthApi, 'deleteProfile'>,
+  { email, token }: { email: string; token: string },
+): Promise<void> {
+  const errors: unknown[] = [];
+  try {
+    await deleteOwnFields(fieldsApi, email);
+  } catch (error) {
+    errors.push(error);
+  }
+
+  try {
+    const removal = await authApi.deleteProfile(token);
+    if (removal.status !== 200) {
+      errors.push(
+        new Error(
+          `Cleanup of ${email} failed: delete HTTP ${removal.status} ${JSON.stringify(removal.body)}`,
+        ),
+      );
+    }
+  } catch (error) {
+    // A network error must not hide the field error collected above.
+    errors.push(error);
+  }
+
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, `Cleanup of ${email} failed in both steps`);
 }

@@ -4,7 +4,7 @@ import { expectData } from '../api/expectData';
 import { FieldsApi } from '../api/FieldsApi';
 import type { NewUser, User } from '../api/models';
 import { buildUser } from '../data/factories/user.factory';
-import { deleteTrackedUsers, UserTracker } from './cleanup';
+import { deleteRegisteredUser, deleteTrackedUsers, UserTracker } from './cleanup';
 
 export type RegisteredUser = NewUser & { token: string; id: User['id'] };
 
@@ -20,7 +20,7 @@ export interface UserCleanup {
 
 export interface ApiFixtures {
   authApi: AuthApi;
-  /** A fresh user registered through the API and deleted again after the test. */
+  /** A fresh user registered through the API; after the test its fields, then the user, are deleted. */
   registeredUser: RegisteredUser;
   /** Token of `registeredUser`. */
   apiToken: string;
@@ -37,7 +37,7 @@ export const apiTest = base.extend<ApiFixtures>({
     await use(new AuthApi(request));
   },
 
-  registeredUser: async ({ authApi }, use) => {
+  registeredUser: async ({ authApi, request }, use) => {
     const user = buildUser();
     const { status, body } = await authApi.register(user);
     expect(status, `register ${user.email}: ${JSON.stringify(body)}`).toBe(201);
@@ -45,8 +45,8 @@ export const apiTest = base.extend<ApiFixtures>({
 
     await use({ ...user, token, id: created.id });
 
-    const cleanup = await authApi.deleteProfile(token);
-    expect(cleanup.status, `cleanup of ${user.email}`).toBe(200);
+    // Fields first: Rolnopol's cascade on user delete sometimes leaves one behind (see deleteOwnFields).
+    await deleteRegisteredUser(new FieldsApi(request, token), authApi, { email: user.email, token });
   },
 
   apiToken: async ({ registeredUser }, use) => {

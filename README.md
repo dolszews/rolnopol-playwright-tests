@@ -61,8 +61,8 @@ the UI fixtures extend the API ones, since a logged-in page needs a registered u
 merges them with `mergeTests` into the one `test` every spec imports.
 
 **Each test owns its data, which is what makes parallel runs safe.** `registeredUser` registers a fresh user
-through the API and deletes it in teardown, and the teardown asserts that the delete worked. Users created
-through the UI are deleted by the `cleanupUsers` fixture, even if the test fails halfway. Assertions target
+through the API. Its teardown deletes the user's fields, then the user, and asserts that both worked. Users
+created through the UI are deleted by the `cleanupUsers` fixture, even if the test fails halfway. Assertions target
 the entities the test created (a unique name or id), never list lengths or "the first row". As a result,
 `fullyParallel: true` is on, and leftover data from earlier runs can't affect results.
 
@@ -309,9 +309,12 @@ and CI gates the result. The assistant is a tool here: the design decisions are 
 - **Fields page selectors use ids**, because the page has no `data-testid` attributes. They are kept in
   `FieldsPage` only. `FieldsPage.goto()` waits for the page's whole init sequence (signalled by the animals
   list), since the page re-renders the field list during loading.
-- **Cleanup is at user level.** Test 4 does not delete its field itself; teardown deletes the owning user.
-  Rolnopol reuses user ids after deletion, which is one more reason assertions only target uniquely named
-  entities (`QA-Field-*`, `qa-<timestamp>-<random>@test.local`), never "all fields of this user".
+- **Fields are deleted before their user.** Tests 2 and 4 don't delete their fields themselves: the
+  `registeredUser` teardown deletes every field the user owns and checks none is left, then deletes the user.
+  Rolnopol's own cascade on user delete is not enough: under parallel load about 1 field in 50 outlived its
+  owner, and the next user given the same id (Rolnopol reuses ids) inherited it. That is also why assertions
+  only target uniquely named entities (`QA-Field-*`, `qa-<timestamp>-<random>@test.local`), never the length
+  of a user's list.
 - **Chromium only** by default. To add Firefox/WebKit, add projects in `playwright.config.ts`, e.g.
   `{ name: 'ui-firefox', testDir: './tests/ui', use: { ...devices['Desktop Firefox'] } }`, and install the
   browser with `npx playwright install firefox`.
