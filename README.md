@@ -43,6 +43,10 @@ npm run test:with-app   # Playwright starts Rolnopol, runs everything, stops it
 | **cross-env**                                                             | npm scripts work the same on Windows and Linux.                                                                                                        |
 | **GitHub Actions**                                                        | Quality gate, then sharded e2e against a pinned Rolnopol commit, then one merged HTML report.                                                          |
 
+**Why two TypeScript packages:** TypeScript 7, the native compiler, does the type check (`npm run typecheck`).
+typescript-eslint still needs the TypeScript 6.0 API, so the `typescript` package is the 6.0 compatibility build,
+pinned by `overrides`. Once typescript-eslint supports 7, the 6.0 package can go.
+
 ## Architecture decisions
 
 **Three layers, kept separate.**
