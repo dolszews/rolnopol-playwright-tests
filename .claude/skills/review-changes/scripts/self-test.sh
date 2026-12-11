@@ -93,6 +93,13 @@ for place in "$EVALS"/*/place-files.sh; do
     && pass "place-files ($name): refuses to overwrite uncommitted edits" \
     || fail "place-files ($name): refuses to overwrite uncommitted edits" "exit $code: $out"
   git checkout -q -- "$target"
+  new_repo "$TMP/n-$name"
+  mkdir -p "$(dirname "$target")" && echo 'my untracked draft' >"$target"
+  out=$(bash "$place" 2>&1); code=$?
+  [ $code -ne 0 ] && grep -q 'my untracked draft' "$target" && echo "$out" | grep -q 'not committed' \
+    && pass "place-files ($name): refuses to overwrite an untracked file" \
+    || fail "place-files ($name): refuses to overwrite an untracked file" "exit $code: $out"
+  cd "$TMP/e-$name/work" || exit 1
   out=$(bash "$place" 2>&1); code=$?
   [ $code -eq 0 ] && ! grep -q '^original$' "$target" \
     && pass "place-files ($name): replaces a clean tracked file" \
