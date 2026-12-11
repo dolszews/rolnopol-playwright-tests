@@ -1,7 +1,7 @@
 // Usage: `npm run app:setup [-- <dir>]` (default: APP_DIR or ../rolnopol). An existing folder is left untouched.
 import { execFileSync, execSync } from 'node:child_process';
 import console from 'node:console';
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 
@@ -22,11 +22,18 @@ if (existsSync(dir)) {
 }
 
 console.log(`Cloning Rolnopol at ${ref.slice(0, 7)} into ${dir}`);
-execFileSync('git', ['clone', '--quiet', REPO, dir], { stdio: 'inherit' });
-execFileSync('git', ['-C', dir, 'checkout', '--quiet', '--detach', ref], { stdio: 'inherit' });
-// Through a shell: on Windows npm is npm.cmd, which execFile cannot start.
-execSync('npm ci --no-audit --no-fund', { cwd: dir, stdio: 'inherit' });
-if (!existsSync(join(dir, '.env'))) copyFileSync(join(dir, '.env.example'), join(dir, '.env'));
+try {
+  execFileSync('git', ['clone', '--quiet', REPO, dir], { stdio: 'inherit' });
+  execFileSync('git', ['-C', dir, 'checkout', '--quiet', '--detach', ref], { stdio: 'inherit' });
+  // Through a shell: on Windows npm is npm.cmd, which execFile cannot start.
+  execSync('npm ci --no-audit --no-fund', { cwd: dir, stdio: 'inherit' });
+  copyFileSync(join(dir, '.env.example'), join(dir, '.env'));
+} catch (error) {
+  // A half-installed folder would be skipped as "already exists" on the next run.
+  rmSync(dir, { recursive: true, force: true });
+  console.error(`Setup failed, ${dir} removed: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 
 console.log(`Rolnopol is ready in ${dir}. Start it (npm start there) and run \`npm test\`,
 or let Playwright start it for the run: \`npm run test:with-app\`.`);
