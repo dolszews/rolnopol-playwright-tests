@@ -39,6 +39,35 @@ async function assertUiReachable(baseUrl: string, timeoutMs: number): Promise<vo
   }
 }
 
+// A full run uses about 60 of Rolnopol's 100 API requests per 30 s, so a run started right after another
+// one gets 429s mid-run and leaks the users whose cleanup was refused. Demanding a fresh window (99 left
+// after this probe) keeps headroom as the suite grows; NODE_ENV=test reports a limit far above it.
+const REQUESTS_A_RUN_NEEDS = 99;
+
+type WaitOptions = { sleep?: (ms: number) => Promise<void>; log?: (message: string) => void };
+
+export async function waitForFreshRateLimitWindow(
+  apiBaseUrl: string,
+  { sleep = (ms) => new Promise((done) => setTimeout(done, ms)), log = console.log }: WaitOptions = {},
+): Promise<void> {
+  const { headers } = await fetch(join(apiBaseUrl, API_ROUTES.fields), {
+    signal: AbortSignal.timeout(5_000),
+  });
+  const remainingHeader = headers.get('RateLimit-Remaining');
+  if (remainingHeader === null) return;
+  const remaining = Number(remainingHeader);
+  if (!(remaining < REQUESTS_A_RUN_NEEDS)) return;
+
+  const limit = headers.get('RateLimit-Limit') ?? '?';
+  const resetSeconds = Number(headers.get('RateLimit-Reset') ?? 30);
+  const waitSeconds = Math.min(Number.isFinite(resetSeconds) ? resetSeconds : 30, 60) + 1;
+  log(
+    `Rolnopol rate limit: ${remaining} of ${limit} API requests left in this window, ` +
+      `waiting ${waitSeconds} s for a fresh one`,
+  );
+  await sleep(waitSeconds * 1_000);
+}
+
 export async function assertEnvironmentReachable(
   { BASE_URL, API_BASE_URL }: { BASE_URL: string; API_BASE_URL: string },
   timeoutMs = 5_000,
