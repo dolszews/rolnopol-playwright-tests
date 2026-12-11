@@ -19,6 +19,7 @@ npm test            # app must be running on http://localhost:3000 (or set START
 - [Environments](#environments)
 - [Reporting](#reporting)
 - [CI](#ci)
+- [AI-assisted development](#ai-assisted-development)
 - [Assumptions and limitations](#assumptions-and-limitations)
 
 ## Tech stack and why
@@ -123,7 +124,9 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 
 ```
 .
+├─ .claude/skills/             AI-assistant procedures: add-api/ui/mocked-test, review-changes
 ├─ .github/workflows/e2e.yml   CI: quality gate → sharded e2e → merged HTML report
+├─ CLAUDE.md                   rules for changing the code (+ src/CLAUDE.md, tests/CLAUDE.md per layer)
 ├─ config/
 │  ├─ env.ts                   loadEnv(): defaults < .env < .env.<TEST_ENV> < shell, validated by zod
 │  ├─ health-check.ts          assertEnvironmentReachable(): fail-fast API (+ separate UI) check
@@ -148,6 +151,10 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 ```
 
 ## Test catalogue
+
+Five business scenarios, run as **9 test cases**: Tests 1 and 2 each add a negative case next to the happy
+path, and Test 5 is **data-driven**, with one table of API states (`list`, `empty`, `error`) that the same test body
+runs once per state. The framework's own self-tests (`tests/unit`) are not counted here.
 
 | #   | Test                                                                  | Layer  | Business value                                                                                                       | File                                 |
 | --- | --------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
@@ -214,6 +221,24 @@ land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/e
    via `webServer`.
 3. **report**: merges the shard blob reports into one HTML report, uploaded as the `playwright-report`
    artifact.
+
+## AI-assisted development
+
+The framework was built with an AI coding assistant (Claude Code), under the same rules a human contributor
+would follow. Those rules are committed, so the assistant reads them at the start of every session:
+
+- **`CLAUDE.md`** (with **`src/CLAUDE.md`** and **`tests/CLAUDE.md`** for each layer) holds the engineering
+  rules: layer boundaries, TDD, checking app behaviour against the Rolnopol source before asserting it, how
+  known app defects are pinned, commit and PR conventions. They read just as well as a contributor guide.
+- **`.claude/skills/`** holds step-by-step procedures for adding coverage (`add-api-test`, `add-ui-test`,
+  `add-mocked-test`) and a pre-merge review (`review-changes`). The review requires evidence for each claim: it
+  runs the quality gate, the affected projects with repeats, and a scan for rule breaks in the added lines.
+  Its scripts have a self-test, and the skill has eval cases (`evals/`): deliberately flawed or clean specs it
+  must flag or pass. These specs are excluded from lint, typecheck and Prettier.
+
+The assistant prepared every change on a branch with a pull request; each one was reviewed and merged by hand,
+and CI gates the result. The assistant is a tool here: the design decisions are explained in
+[Architecture decisions](#architecture-decisions) and the code needs no AI to run or maintain.
 
 ## Assumptions and limitations
 
