@@ -170,7 +170,7 @@ and the core domain object, rather than a little of everything:
 
 | Layer      | Used for                                                                    | Why                                                                    |
 | ---------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| API        | business rules, validation, authorization, the full create→delete lifecycle | fast and stable; the most cases live here (14 of 19)                   |
+| API        | business rules, validation, authorization, the full create→delete lifecycle | fast and stable, so most of the cases live here                        |
 | UI         | the two journeys a user actually clicks through                             | proves pages and backend work together; kept few because UI is slowest |
 | Mocked UI  | page states that are hard to produce on a real backend (server errors)      | exact data, no flakiness, no backend state                             |
 | Unit (own) | the framework itself: env loading, factories, mock guard, cleanup           | a broken helper fails here, not as a confusing e2e failure             |
