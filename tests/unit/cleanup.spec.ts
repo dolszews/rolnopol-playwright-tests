@@ -3,6 +3,7 @@ import type { ApiResponse } from '@src/api/BaseApiClient';
 import type { ApiEnvelope, AuthData, Field } from '@src/api/models';
 import {
   deleteOwnFields,
+  deleteRegisteredUser,
   deleteTrackedUser,
   deleteTrackedUsers,
   type FieldRemover,
@@ -165,11 +166,13 @@ type FakeFieldsOptions = {
   removeStatus?: Record<number, number>;
   /** Ids that DELETE answers 200 for but leaves in place, as Rolnopol does when nothing matched. */
   stuck?: number[];
+  /** Replaces the listed data, e.g. `null` for a 200 without an array. */
+  listData?: null;
 };
 
 function fakeFieldsApi(
   ids: number[],
-  { listStatus = 200, removeStatus = {}, stuck = [] }: FakeFieldsOptions = {},
+  { listStatus = 200, removeStatus = {}, stuck = [], listData }: FakeFieldsOptions = {},
 ): FieldRemover & { removed: number[]; lists: number } {
   let stored = [...ids];
   const fake = {
@@ -180,7 +183,11 @@ function fakeFieldsApi(
       const data = stored.map((id) => ({ id, name: `QA-Field-${id}`, area: 1 }));
       return Promise.resolve({
         status: listStatus,
-        body: { success: listStatus === 200, timestamp: '', data: listStatus === 200 ? data : undefined },
+        body: {
+          success: listStatus === 200,
+          timestamp: '',
+          data: listStatus !== 200 || listData === null ? undefined : data,
+        },
       } satisfies ApiResponse<Field[]>);
     },
     remove: (id: number) => {
@@ -215,6 +222,11 @@ test.describe('deleteOwnFields', () => {
     await expect(deleteOwnFields(api, user.email)).rejects.toThrow(/qa@test\.local.*HTTP 429/);
   });
 
+  test('fails when the list answers 200 without an array', async () => {
+    const api = fakeFieldsApi([43], { listData: null });
+    await expect(deleteOwnFields(api, user.email)).rejects.toThrow(/qa@test\.local.*list HTTP 200/);
+  });
+
   test('fails when a delete is refused', async () => {
     const api = fakeFieldsApi([43], { removeStatus: { 43: 500 } });
     await expect(deleteOwnFields(api, user.email)).rejects.toThrow(/field 43.*HTTP 500/);
@@ -223,5 +235,54 @@ test.describe('deleteOwnFields', () => {
   test('fails when a field is still listed after its delete answered 200', async () => {
     const api = fakeFieldsApi([43, 44], { stuck: [44] });
     await expect(deleteOwnFields(api, user.email)).rejects.toThrow(/still owns fields 44/);
+  });
+});
+
+test.describe('deleteRegisteredUser', () => {
+  const registered = { email: user.email, token: 'reg-token' };
+
+  test('deletes the fields first, then the user', async () => {
+    const fields = fakeFieldsApi([43]);
+    const auth = fakeAuthApi();
+    const fieldsRemovedBeforeUser: number[] = [];
+    const deleteProfile = auth.deleteProfile;
+    auth.deleteProfile = (token) => {
+      fieldsRemovedBeforeUser.push(...fields.removed);
+      return deleteProfile(token);
+    };
+
+    await deleteRegisteredUser(fields, auth, registered);
+
+    expect(fieldsRemovedBeforeUser).toEqual([43]);
+    expect(auth.deleted).toEqual(['reg-token']);
+  });
+
+  test('still deletes the user when the field cleanup fails', async () => {
+    const fields = fakeFieldsApi([43], { stuck: [43] });
+    const auth = fakeAuthApi();
+
+    await expect(deleteRegisteredUser(fields, auth, registered)).rejects.toThrow(/still owns fields 43/);
+    expect(auth.deleted).toEqual(['reg-token']);
+  });
+
+  test('fails with the status when the user delete is refused', async () => {
+    const auth = fakeAuthApi({ deleteStatus: { 'reg-token': 429 } });
+    await expect(deleteRegisteredUser(fakeFieldsApi([]), auth, registered)).rejects.toThrow(
+      /qa@test\.local.*delete HTTP 429/,
+    );
+  });
+
+  test('reports both failures together when both steps fail', async () => {
+    const fields = fakeFieldsApi([], { listStatus: 429 });
+    const auth = fakeAuthApi({ deleteStatus: { 'reg-token': 500 } });
+
+    const failure = await deleteRegisteredUser(fields, auth, registered).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).message).toMatch(/qa@test\.local/);
+    expect((failure as AggregateError).errors.map(String)).toEqual([
+      expect.stringContaining('list HTTP 429'),
+      expect.stringContaining('delete HTTP 500'),
+    ]);
   });
 });

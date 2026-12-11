@@ -119,3 +119,30 @@ export async function deleteOwnFields(fieldsApi: FieldRemover, owner: string): P
     );
   }
 }
+
+/**
+ * Teardown of `registeredUser`: deletes the user's fields, then the user. The user delete is attempted even
+ * when the field cleanup fails, so a failed cleanup never leaks the user as well; every failure is reported.
+ */
+export async function deleteRegisteredUser(
+  fieldsApi: FieldRemover,
+  authApi: Pick<AuthApi, 'deleteProfile'>,
+  { email, token }: { email: string; token: string },
+): Promise<void> {
+  const errors: unknown[] = [];
+  try {
+    await deleteOwnFields(fieldsApi, email);
+  } catch (error) {
+    errors.push(error);
+  }
+
+  const removal = await authApi.deleteProfile(token);
+  if (removal.status !== 200) {
+    errors.push(
+      new Error(`Cleanup of ${email} failed: delete HTTP ${removal.status} ${JSON.stringify(removal.body)}`),
+    );
+  }
+
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, `Cleanup of ${email} failed in both steps`);
+}
