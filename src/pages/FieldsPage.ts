@@ -69,7 +69,8 @@ export class FieldsPage extends BasePage {
   // about the modal, not a bare test timeout. 10 s covers two sequential districts calls.
   async openAddFieldModal(): Promise<void> {
     await expect(async () => {
-      await this.openAddFieldButton.click({ timeout: 1_000 });
+      // A modal that opened just after the last attempt gave up covers the button, so don't click again.
+      if (!(await this.addFieldForm.isVisible())) await this.openAddFieldButton.click({ timeout: 1_000 });
       await expect(this.addFieldForm).toBeVisible({ timeout: 1_000 });
     }, 'add-field modal did not open').toPass({ timeout: this.timeouts.modal });
     await expect(this.nameInput, 'add-field modal never focused the name input').toBeFocused({

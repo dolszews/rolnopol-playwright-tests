@@ -40,6 +40,19 @@ test.describe('FieldsPage', () => {
     await expect(fieldsPage.openAddFieldModal()).rejects.toThrow(/add-field modal did not open/);
   });
 
+  test('openAddFieldModal() does not click again once the modal covers the button', async ({ page }) => {
+    await serve(
+      page,
+      UI_ROUTES.fields,
+      `${addFieldButton}<div style="position: fixed; inset: 0"><form id="addFieldForm">
+        <label for="fieldName">Field Name</label><input id="fieldName" autofocus></form></div>`,
+    );
+    const fieldsPage = new FieldsPage(page, fast);
+    await page.goto(UI_ROUTES.fields);
+
+    await expect(fieldsPage.openAddFieldModal()).resolves.toBeUndefined();
+  });
+
   test('openAddFieldModal() gives up with a clear message when the name input never gets focus', async ({
     page,
   }) => {
