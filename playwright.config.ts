@@ -30,9 +30,8 @@ export default defineConfig({
   webServer:
     env.START_APP && !NO_APP
       ? {
-          command: 'npm start',
-          cwd: env.APP_DIR,
-          env: { SYNTHETIC_TOKEN: env.SYNTHETIC_TOKEN },
+          command: 'node scripts/start-app.mjs',
+          env: { APP_DIR: env.APP_DIR, SYNTHETIC_TOKEN: env.SYNTHETIC_TOKEN },
           url: env.API_BASE_URL + API_ROUTES.health,
           reuseExistingServer: !CI,
           timeout: 120_000,

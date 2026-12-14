@@ -150,6 +150,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 │  ├─ mocked/                  Test 5
 │  └─ unit/                    framework self-tests
 ├─ scripts/setup-app.mjs       npm run app:setup: Rolnopol at the pinned CI commit, installed
+├─ scripts/start-app.mjs       how Playwright starts Rolnopol for test:with-app and CI
 ├─ playwright.config.ts        projects, reporters, retries, artifacts, optional webServer
 ├─ .env.example / .env.ci      committed env files (.env and .env.local are gitignored)
 └─ eslint.config.mjs, .prettierrc, tsconfig.json, .nvmrc
