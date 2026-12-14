@@ -27,6 +27,9 @@ export class FieldsPage extends BasePage {
   readonly nameInput: Locator = this.addFieldForm.getByLabel('Field Name', { exact: true });
   readonly areaInput: Locator = this.addFieldForm.getByLabel('Area (ha)', { exact: true });
   readonly submitAddFieldButton: Locator = this.addFieldForm.getByRole('button', { name: 'Add Field' });
+  readonly addFieldMessage: Locator = this.addFieldForm.locator('#fieldMessage');
+  // The page has a second #fieldMessage, under the field list and so behind the open modal.
+  readonly messageBehindModal: Locator = this.page.locator('#fieldMessage.message-modern');
   readonly emptyState: Locator = this.listMessage('No fields found.');
   readonly loadError: Locator = this.listMessage('Error loading fields.');
 

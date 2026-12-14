@@ -1,11 +1,17 @@
 import type { Field } from '@src/api/models';
 import { API_ROUTES } from '@src/config/routes';
 import mockedFields from '@src/data/mocks/fields-list.json' with { type: 'json' };
+import { buildField } from '@src/data/factories/field.factory';
 import { expect, test } from '@src/fixtures';
 import type { MockApi } from '@src/mocks/mockApi';
 import type { FieldsPage } from '@src/pages/FieldsPage';
 
 const fieldsList: Field[] = mockedFields;
+const SAVE_ERROR = 'Storage unavailable';
+
+const SAVE_ERROR_HIDDEN =
+  'Rolnopol v1.128.0: public/staff-fields-main.html has two elements with id "fieldMessage" (lines 594 and 677); ' +
+  'a save error goes to the first one, behind the open add-field modal, so the farmer sees no message';
 
 interface FieldsApiState {
   state: string;
@@ -65,4 +71,25 @@ test.describe('Fields page on a mocked API', { tag: '@mocked' }, () => {
       await assert(page, api);
     });
   }
+
+  // Pins the CURRENT (buggy) place of the message. Once fixed, addFieldMessage should show it instead.
+  test(
+    'a failed save keeps the entered field, but its error stays behind the form (known defect)',
+    { annotation: [{ type: 'issue', description: SAVE_ERROR_HIDDEN }] },
+    async ({ mockedFieldsPage }) => {
+      const { page, api } = mockedFieldsPage;
+      const field = buildField();
+      await api.json(`GET ${API_ROUTES.fields}`, []);
+      await api.error(`POST ${API_ROUTES.fields}`, 500, SAVE_ERROR);
+      await page.goto();
+
+      await page.addField(field);
+
+      await expect(page.messageBehindModal).toHaveText(SAVE_ERROR);
+      await expect(page.addFieldMessage).toBeEmpty();
+      await expect(page.nameInput).toHaveValue(field.name);
+      await expect(page.areaInput).toHaveValue(String(field.area));
+      await expect(page.emptyState).toBeVisible();
+    },
+  );
 });
