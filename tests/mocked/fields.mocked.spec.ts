@@ -87,6 +87,7 @@ test.describe('Fields page on a mocked API', { tag: '@mocked' }, () => {
 
       await expect(page.messageBehindModal).toHaveText(SAVE_ERROR);
       await expect(page.addFieldMessage).toBeEmpty();
+      await expect(page.notification(/./), 'no toast either').toHaveCount(0);
       await expect(page.nameInput).toHaveValue(field.name);
       await expect(page.areaInput).toHaveValue(String(field.area));
       await expect(page.emptyState).toBeVisible();
