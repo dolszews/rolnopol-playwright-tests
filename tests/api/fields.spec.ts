@@ -1,11 +1,13 @@
+import type { ApiResponse } from '@src/api/BaseApiClient';
 import { expectData } from '@src/api/expectData';
-import type { NewField } from '@src/api/models';
+import type { FieldsApi } from '@src/api/FieldsApi';
+import type { Field, NewField } from '@src/api/models';
 import { buildField } from '@src/data/factories/field.factory';
 import { expect, test } from '@src/fixtures';
 
 const NO_FIELD_VALIDATION =
-  'Rolnopol v1.128.0: POST /api/v1/fields stores the body as sent, without validation ' +
-  '(services/resource.service.js:175 create(), controllers/resource.controller.js:70); invalid fields get 201';
+  'Rolnopol v1.128.0: POST and PUT /api/v1/fields store the body as sent, without validation ' +
+  '(services/resource.service.js create() and update()); invalid fields get 201 and 200';
 
 interface InvalidField {
   /** Completes the title "field with … is accepted". */
@@ -19,6 +21,19 @@ const invalidFields: InvalidField[] = [
   { input: 'a zero area', invalidate: () => ({ area: 0 }) },
   { input: 'an empty name', invalidate: () => ({ name: '' }) },
   { input: 'a blank name', invalidate: () => ({ name: '   ' }) },
+];
+
+interface ProtectedAction {
+  /** Completes the title "… without a token is refused". */
+  action: string;
+  send: (api: FieldsApi, existing: Field) => Promise<ApiResponse<unknown>>;
+}
+
+const protectedActions: ProtectedAction[] = [
+  { action: 'listing fields', send: (api) => api.list() },
+  { action: 'creating a field', send: (api) => api.create(buildField()) },
+  { action: 'updating a field', send: (api, { id, area }) => api.update(id, { area: area + 1 }) },
+  { action: 'deleting a field', send: (api, { id }) => api.remove(id) },
 ];
 
 test.describe('Fields API', { tag: '@api' }, () => {
@@ -50,12 +65,15 @@ test.describe('Fields API', { tag: '@api' }, () => {
     });
   });
 
-  test('fields endpoint rejects unauthenticated requests', async ({ anonymousFieldsApi }) => {
-    const res = await anonymousFieldsApi.list();
+  for (const { action, send } of protectedActions) {
+    test(`${action} without a token is refused`, async ({ anonymousFieldsApi, existingField, fieldsApi }) => {
+      const res = await send(anonymousFieldsApi, existingField);
 
-    expect(res.status).toBe(401);
-    expect(res.body.success).toBe(false);
-  });
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+      expect(await fieldsApi.findByName(existingField.name)).toEqual(existingField);
+    });
+  }
 });
 
 test.describe('Fields API input validation', { tag: '@api' }, () => {
@@ -76,4 +94,15 @@ test.describe('Fields API input validation', { tag: '@api' }, () => {
       },
     );
   }
+
+  test(
+    'update to a negative area is accepted (known defect)',
+    { annotation: [{ type: 'issue', description: NO_FIELD_VALIDATION }] },
+    async ({ existingField, fieldsApi }) => {
+      const updated = await fieldsApi.update(existingField.id, { area: -existingField.area });
+
+      expect(updated.status).toBe(200);
+      expect((await fieldsApi.findByName(existingField.name))?.area).toBe(-existingField.area);
+    },
+  );
 });

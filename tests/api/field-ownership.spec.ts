@@ -6,9 +6,9 @@ const DELETE_WIPES_FOREIGN_ASSIGNMENTS =
   "Rolnopol v1.128.0: DELETE /api/v1/fields/:id removes the staff assignments of another farmer's field; " +
   'cascadeDelete() in services/resource.service.js has no owner check';
 
-const CREATE_ACCEPTS_FOREIGN_OWNER =
-  'Rolnopol v1.128.0: POST /api/v1/fields lets the body overwrite userId, so a farmer can add a field to ' +
-  'another account (services/resource.service.js create(); update() has the same flaw)';
+const BODY_CAN_SET_OWNER =
+  'Rolnopol v1.128.0: POST and PUT /api/v1/fields let the body overwrite userId, so a farmer can add or move a ' +
+  'field to another account (services/resource.service.js create() and update())';
 
 test.describe('Field ownership', { tag: '@api' }, () => {
   test("a farmer cannot see, update or delete another farmer's field", async ({
@@ -34,7 +34,7 @@ test.describe('Field ownership', { tag: '@api' }, () => {
     });
   });
 
-  // The two tests below pin CURRENT (defective) behaviour. Their last assertion fails once Rolnopol is fixed.
+  // The tests below pin CURRENT (defective) behaviour. Their last assertion fails once Rolnopol is fixed.
   test(
     "deleting another farmer's field wipes its staff assignments (known defect)",
     { annotation: [{ type: 'issue', description: DELETE_WIPES_FOREIGN_ASSIGNMENTS }] },
@@ -64,7 +64,7 @@ test.describe('Field ownership', { tag: '@api' }, () => {
 
   test(
     "a farmer can add a field to another farmer's account (known defect)",
-    { annotation: [{ type: 'issue', description: CREATE_ACCEPTS_FOREIGN_OWNER }] },
+    { annotation: [{ type: 'issue', description: BODY_CAN_SET_OWNER }] },
     async ({ registeredUser, fieldsApi, otherFieldsApi }) => {
       const field = buildField();
       const fieldForAnotherFarmer = { ...field, userId: registeredUser.id };
@@ -73,6 +73,19 @@ test.describe('Field ownership', { tag: '@api' }, () => {
       await otherFieldsApi.create(fieldForAnotherFarmer);
 
       expect(await fieldsApi.findByName(field.name)).toMatchObject(field);
+    },
+  );
+
+  test(
+    "a farmer can move a field to another farmer's account (known defect)",
+    { annotation: [{ type: 'issue', description: BODY_CAN_SET_OWNER }] },
+    async ({ existingField, fieldsApi, otherUser, otherFieldsApi }) => {
+      const changes = { area: existingField.area, userId: otherUser.id };
+
+      // The status is not asserted: Rolnopol moves the field, then no longer finds it under the sender.
+      await fieldsApi.update(existingField.id, changes);
+
+      expect(await otherFieldsApi.findByName(existingField.name)).toEqual({ ...existingField, ...changes });
     },
   );
 });
