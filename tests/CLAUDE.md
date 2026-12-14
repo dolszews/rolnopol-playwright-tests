@@ -24,8 +24,9 @@ A spec reads like the business scenario it covers. Everything technical comes fr
     delete fails the test, after every tracked user has been tried.
   - Fields owned by `registeredUser` need no cleanup in the test: its teardown deletes all of them
     (`deleteOwnFields`) and checks none is left, before deleting the user. Don't rely on Rolnopol's cascade
-    on user delete: under parallel load it sometimes leaves a field behind. A test that creates another
-    resource (staff, animals) adds the same explicit step to that teardown.
+    on user delete: under parallel load it sometimes leaves a field behind. A test that needs another
+    resource (staff, animals) gets it from a fixture that removes it and checks it is gone, like `staffMember`.
+  - Checks between accounts use `otherUser` / `otherFieldsApi`, a second farmer with the same teardown.
 - Assert on what the test created (unique name/id), never on list length or position. Exception: mocked
   tests, where the data is fully controlled.
 - No `waitForTimeout`, no `force: true`, no `test.only` (lint and CI forbid them). Wait with web-first
