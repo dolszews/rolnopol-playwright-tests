@@ -20,8 +20,8 @@ export function buildUser(overrides: Partial<NewUser> = {}): NewUser {
   return {
     email: `qa-${Date.now()}-${faker.string.alphanumeric(8).toLowerCase()}@test.local`,
     displayedName: toDisplayedName(`QA ${faker.person.firstName()}`),
-    // 13 chars with upper, lower, digit and symbol: passes the form, the server (min 8)
-    // and the optional registrationStrongPasswordEnabled rule.
+    // Upper, lower, digit and symbol: the server needs only 3 characters, but its optional
+    // registrationStrongPasswordEnabled rule needs 8 with all four kinds.
     password: `${faker.string.alpha({ length: 4, casing: 'upper' })}${faker.string.alpha({ length: 4, casing: 'lower' })}${faker.string.numeric(4)}!`,
     ...overrides,
   };

@@ -185,6 +185,7 @@ test.describe('waitForFreshRateLimitWindow', () => {
       /Rate-limit probe of http:\/\/127\.0\.0\.1:1 failed/,
     );
   });
+
   test('waits for the reset when the window is used up (429)', async () => {
     const { waits } = await probe(429, limited(0, 7));
     expect(waits).toEqual([8_000]);
