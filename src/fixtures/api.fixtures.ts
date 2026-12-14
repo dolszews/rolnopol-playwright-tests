@@ -91,8 +91,11 @@ export const apiTest = base.extend<ApiFixtures>({
     expect(left.map(({ id }) => id)).not.toContain(member.id);
   },
 
-  anonymousFieldsApi: async ({ request }, use) => {
-    await use(new FieldsApi(request));
+  // Its own context: registering a user puts a session cookie into the shared one, which would log this client in.
+  anonymousFieldsApi: async ({ playwright }, use) => {
+    const cookieless = await playwright.request.newContext();
+    await use(new FieldsApi(cookieless));
+    await cookieless.dispose();
   },
 
   cleanupUsers: async ({ authApi }, use) => {
