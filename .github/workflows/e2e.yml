@@ -47,7 +47,10 @@ jobs:
           TO: ${{ github.event.pull_request.head.sha }}
         run: npx commitlint --from "$FROM" --to "$TO" --verbose
       # Needed here too: the mockApi unit tests drive a real browser.
-      - run: npx playwright install --with-deps chromium
+      # No --with-deps: the runner image already has Chromium's libraries, and apt sometimes took up to 10 minutes.
+      - name: Install Chromium
+        timeout-minutes: 3
+        run: npx playwright install --only-shell chromium
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
@@ -83,7 +86,9 @@ jobs:
           npm ci
           cp .env.example .env
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium
+        timeout-minutes: 3
+        run: npx playwright install --only-shell chromium
       - name: Run tests (Playwright starts Rolnopol via webServer)
         env:
           TEST_ENV: ci
