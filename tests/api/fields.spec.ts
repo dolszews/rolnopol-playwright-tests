@@ -3,7 +3,7 @@ import { expectData } from '@src/api/expectData';
 import type { FieldsApi } from '@src/api/FieldsApi';
 import type { Field, NewField } from '@src/api/models';
 import { buildField } from '@src/data/factories/field.factory';
-import { expect, test } from '@src/fixtures';
+import { expect, recordTestData, test } from '@src/fixtures';
 
 const NO_FIELD_VALIDATION =
   'Rolnopol v1.128.0: POST and PUT /api/v1/fields store the body as sent, without validation ' +
@@ -31,14 +31,14 @@ interface ProtectedAction {
 
 const protectedActions: ProtectedAction[] = [
   { action: 'listing fields', send: (api) => api.list() },
-  { action: 'creating a field', send: (api) => api.create(buildField()) },
+  { action: 'creating a field', send: (api) => api.create(recordTestData('field', buildField())) },
   { action: 'updating a field', send: (api, { id, area }) => api.update(id, { area: area + 1 }) },
   { action: 'deleting a field', send: (api, { id }) => api.remove(id) },
 ];
 
 test.describe('Fields API', { tag: '@api' }, () => {
   test('farmer creates, updates and deletes a field via API', async ({ fieldsApi }) => {
-    const field = buildField();
+    const field = recordTestData('field', buildField());
 
     const id = await test.step('create the field', async () => {
       const created = await fieldsApi.create(field);
@@ -85,7 +85,7 @@ test.describe('Fields API input validation', { tag: '@api' }, () => {
       { annotation: [{ type: 'issue', description: NO_FIELD_VALIDATION }] },
       async ({ fieldsApi }) => {
         const field = buildField();
-        const invalidField = { ...field, ...invalidate(field) };
+        const invalidField = recordTestData('invalid field', { ...field, ...invalidate(field) });
 
         const created = await fieldsApi.create(invalidField);
 

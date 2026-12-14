@@ -1,6 +1,6 @@
 import type { NewUser } from '@src/api/models';
 import { buildUser } from '@src/data/factories/user.factory';
-import { expect, test } from '@src/fixtures';
+import { expect, recordTestData, test } from '@src/fixtures';
 
 const DISPLAYED_NAME_RULE =
   'Displayed name must be 3-20 characters long and contain only letters, numbers, spaces, hyphens, and underscores';
@@ -45,7 +45,7 @@ const invalidRegistrations: InvalidRegistration[] = [
 
 test.describe('Authentication API', { tag: '@api' }, () => {
   test('new farmer can register and log in', async ({ authApi, cleanupUsers }) => {
-    const user = buildUser();
+    const user = recordTestData('user', buildUser());
     cleanupUsers.track(user);
 
     await test.step('register', async () => {
@@ -71,7 +71,7 @@ test.describe('Authentication API', { tag: '@api' }, () => {
   for (const { input, invalidate, error } of invalidRegistrations) {
     test(`registration with ${input} is rejected`, async ({ authApi, cleanupUsers }) => {
       const user = buildUser();
-      const invalidUser = { ...user, ...invalidate(user) };
+      const invalidUser = recordTestData('invalid user', { ...user, ...invalidate(user) });
       // Deleted again if the app wrongly accepts it.
       cleanupUsers.track(invalidUser);
 
@@ -87,7 +87,7 @@ test.describe('Authentication API', { tag: '@api' }, () => {
     registeredUser,
     cleanupUsers,
   }) => {
-    const duplicate = buildUser({ email: registeredUser.email });
+    const duplicate = recordTestData('duplicate user', buildUser({ email: registeredUser.email }));
     // Only deletes something if the app wrongly accepts it: the password differs from registeredUser's.
     cleanupUsers.track(duplicate);
 
