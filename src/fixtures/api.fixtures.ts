@@ -8,6 +8,7 @@ import { buildField } from '@src/data/factories/field.factory';
 import { buildStaffMember } from '@src/data/factories/staff.factory';
 import { buildUser } from '@src/data/factories/user.factory';
 import { deleteRegisteredUser, deleteTrackedUsers, UserTracker } from './cleanup';
+import { recordTestData } from './testData';
 
 export type RegisteredUser = NewUser & { token: string; id: User['id'] };
 
@@ -33,10 +34,11 @@ export interface ApiFixtures {
 }
 
 async function withRegisteredUser(
+  label: string,
   { authApi, request }: { authApi: AuthApi; request: APIRequestContext },
   use: (user: RegisteredUser) => Promise<void>,
 ): Promise<void> {
-  const user = buildUser();
+  const user = recordTestData(label, buildUser());
   const { status, body } = await authApi.register(user);
   expect(status, `register ${user.email}: ${JSON.stringify(body)}`).toBe(201);
   const { token, user: created } = expectData({ status, body }, `register ${user.email}`);
@@ -52,11 +54,11 @@ export const apiTest = base.extend<ApiFixtures>({
   },
 
   registeredUser: async ({ authApi, request }, use) => {
-    await withRegisteredUser({ authApi, request }, use);
+    await withRegisteredUser('registered user', { authApi, request }, use);
   },
 
   otherUser: async ({ authApi, request }, use) => {
-    await withRegisteredUser({ authApi, request }, use);
+    await withRegisteredUser('other user', { authApi, request }, use);
   },
 
   apiToken: async ({ registeredUser }, use) => {
@@ -72,14 +74,14 @@ export const apiTest = base.extend<ApiFixtures>({
   },
 
   existingField: async ({ fieldsApi }, use) => {
-    const created = await fieldsApi.create(buildField());
+    const created = await fieldsApi.create(recordTestData('existing field', buildField()));
     expect(created.status, `create field: ${JSON.stringify(created.body)}`).toBe(201);
     await use(expectData(created, 'create field'));
   },
 
   staffMember: async ({ request, apiToken }, use) => {
     const staffApi = new StaffApi(request, apiToken);
-    const created = await staffApi.create(buildStaffMember());
+    const created = await staffApi.create(recordTestData('staff member', buildStaffMember()));
     expect(created.status, `create staff member: ${JSON.stringify(created.body)}`).toBe(201);
     const member = expectData(created, 'create staff member');
 
