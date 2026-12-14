@@ -149,10 +149,10 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 │  └─ global-setup.ts          health check, then a warning if the app would rate-limit the run
 ├─ src/
 │  ├─ config/routes.ts         every API path and UI route, defined once
-│  ├─ api/                     BaseApiClient (token, envelope, never throws), AuthApi, FieldsApi, models
+│  ├─ api/                     BaseApiClient (token, envelope, never throws), AuthApi, FieldsApi, StaffApi, models
 │  ├─ pages/                   BasePage + Register/Login/Profile/Fields page objects
 │  ├─ auth/session.ts          seedUiSession(): cookie-based UI login
-│  ├─ data/factories/          buildUser(), buildField(): unique, valid, overridable
+│  ├─ data/factories/          buildUser(), buildField(), buildStaffMember(): unique, valid, overridable
 │  ├─ data/mocks/              static mock payloads
 │  ├─ mocks/                   mockApi() with unmocked-call guard, fields page default mocks
 │  └─ fixtures/                api / ui / mocked fixtures; index.ts merges them into the `test` specs import
