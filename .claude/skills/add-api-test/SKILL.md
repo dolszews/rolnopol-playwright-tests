@@ -39,7 +39,7 @@ The app is the source of truth, not the docs or your assumptions.
    each validator rule) and watch it fail.
 5. **Fixture:** in `src/fixtures/api.fixtures.ts`, add `<x>Api` (authenticated with `apiToken`) and, for auth
    checks, an anonymous variant. Anything the fixture creates must be removed in its teardown, and the
-   removal asserted.
+   removal asserted. Wrap the data it generates: `recordTestData('<x>', buildX())`.
 
 Commit: `feat(api): add <resource> API client`, `feat(data): add <x> factory`, `feat(fixtures): ...`.
 
@@ -52,7 +52,8 @@ Commit: `feat(api): add <resource> API client`, `feat(data): add <x> factory`, `
 - At least one negative case (unauthenticated → 401, invalid input → 4xx with the app's message).
 - Assert only on entities the test created; never list lengths or positions (the DB persists and
   user ids are reused).
-- No literal data: factories, overrides, or values derived from fixtures.
+- No literal data: factories, overrides, or values derived from fixtures. Wrap what the spec generates in
+  `recordTestData('<label>', …)`, so the report shows it.
 
 Write it, run it, and watch it fail first (missing fixture or client); then make it pass.
 

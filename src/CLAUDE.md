@@ -8,7 +8,7 @@
 | `auth/`            | `seedUiSession()`: cookie login from an API token                                 |
 | `data/factories/`  | `buildX(overrides?)` for test data; `data/mocks/` for static mock payloads        |
 | `mocks/`           | `mockApi()` and per-page default mocks                                            |
-| `fixtures/`        | One file per layer (`api`, `ui`, `mocked`); `index.ts` merges them into `test`    |
+| `fixtures/`        | One file per layer (`api`, `ui`, `mocked`), merged in `index.ts`; `testData.ts`   |
 
 ## API clients
 
@@ -49,6 +49,11 @@
 - Add a fixture to the file of its layer: `api.fixtures.ts` (clients, users), `ui.fixtures.ts` (page objects
   on the real app; extends the API fixtures), `mocked.fixtures.ts` (pages on a mocked API). A new layer gets
   its own file, added to `mergeTests` in `index.ts`. Specs import only `@src/fixtures`.
+- Wrap data a fixture generates in `recordTestData('<label>', buildX())`: it shows the data as a `test data`
+  annotation in the report, without passwords and tokens. A new secret field must be added to `hideSecrets()`
+  in `testData.ts`.
+- `expect` messages become step titles in the report, also when they pass: never put a token or a whole
+  register/login response in one.
 - Teardown must undo what setup created and **assert** the undo worked (e.g. delete user → 200).
 - `mockApi(page)` routes on the whole browser context (popups included); the `mocked` project blocks service
   workers, whose requests would bypass routing.

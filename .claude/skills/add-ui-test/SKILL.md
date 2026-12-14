@@ -42,7 +42,8 @@ Commit: `feat(pages): add <Name>Page`, `feat(fixtures): add <name>Page fixture`.
 
 `tests/ui/<journey>.spec.ts`, its `describe` tagged `{ tag: '@ui' }`:
 
-- Data from factories. Users created through the UI: `cleanupUsers.track(user)` right after `buildUser()`.
+- Data from factories, wrapped in `recordTestData('<label>', buildX())` so the report shows it.
+- Users created through the UI: `cleanupUsers.track(user)` right after `buildUser()`.
 - Web-first assertions only (`await expect(locator).toBeVisible()`); no `waitForTimeout`, no `force`.
 - Verify the outcome where it matters: what the user sees **and** what was persisted (through the API).
 - Run it and watch it fail before the page object exists; then make it pass.
