@@ -1,12 +1,12 @@
 import { buildField } from '@src/data/factories/field.factory';
-import { expect, test } from '@src/fixtures';
+import { expect, recordTestData, test } from '@src/fixtures';
 
 test.describe('Fields management', { tag: '@ui' }, () => {
   test('logged-in farmer adds a field in the UI and it is persisted', async ({
     loggedInFieldsPage,
     fieldsApi,
   }) => {
-    const field = buildField();
+    const field = recordTestData('field', buildField());
 
     await test.step('add the field in the UI', async () => {
       await loggedInFieldsPage.goto();

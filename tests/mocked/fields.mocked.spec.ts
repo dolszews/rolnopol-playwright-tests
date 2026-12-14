@@ -2,7 +2,7 @@ import type { Field } from '@src/api/models';
 import { API_ROUTES } from '@src/config/routes';
 import mockedFields from '@src/data/mocks/fields-list.json' with { type: 'json' };
 import { buildField } from '@src/data/factories/field.factory';
-import { expect, test } from '@src/fixtures';
+import { expect, recordTestData, test } from '@src/fixtures';
 import type { MockApi } from '@src/mocks/mockApi';
 import type { FieldsPage } from '@src/pages/FieldsPage';
 
@@ -78,7 +78,7 @@ test.describe('Fields page on a mocked API', { tag: '@mocked' }, () => {
     { annotation: [{ type: 'issue', description: SAVE_ERROR_HIDDEN }] },
     async ({ mockedFieldsPage }) => {
       const { page, api } = mockedFieldsPage;
-      const field = buildField();
+      const field = recordTestData('field', buildField());
       await api.json(`GET ${API_ROUTES.fields}`, []);
       await api.error(`POST ${API_ROUTES.fields}`, 500, SAVE_ERROR);
       await page.goto();

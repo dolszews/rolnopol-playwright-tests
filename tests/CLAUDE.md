@@ -8,6 +8,8 @@ A spec reads like the business scenario it covers. Everything technical comes fr
   fixture in `src/fixtures/` (the file of its layer, see `src/CLAUDE.md`) instead of building it in the spec or in `beforeEach`.
 - No selectors, no `page.locator(...)`, no URL paths: use page objects and `API_ROUTES`/`UI_ROUTES`.
 - No literal test data: build it with `buildUser()` / `buildField()` (pass overrides if a value matters).
+  Wrap generated data in `recordTestData('field', buildField())`, after any invalid values are applied: it shows the
+  data in the report. Fixtures do this for the data they create.
   Expected app messages (e.g. `'Invalid credentials'`) are assertions, so they may stay in the spec.
 - A test with several business steps wraps each in `await test.step('…', async () => { … })`, named in
   business terms; a step can return a value the next one needs. One-step tests need none.

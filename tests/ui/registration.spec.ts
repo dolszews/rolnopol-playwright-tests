@@ -1,5 +1,5 @@
 import { buildUser } from '@src/data/factories/user.factory';
-import { expect, test } from '@src/fixtures';
+import { expect, recordTestData, test } from '@src/fixtures';
 
 test.describe('Registration journey', { tag: '@ui' }, () => {
   test('new farmer registers in the UI, logs in and lands on their profile', async ({
@@ -8,7 +8,7 @@ test.describe('Registration journey', { tag: '@ui' }, () => {
     profilePage,
     cleanupUsers,
   }) => {
-    const user = buildUser();
+    const user = recordTestData('user', buildUser());
     cleanupUsers.track(user);
 
     await test.step('register through the form', async () => {

@@ -1,6 +1,6 @@
 import { expectData } from '@src/api/expectData';
 import { buildField } from '@src/data/factories/field.factory';
-import { expect, test } from '@src/fixtures';
+import { expect, recordTestData, test } from '@src/fixtures';
 
 const DELETE_WIPES_FOREIGN_ASSIGNMENTS =
   "Rolnopol v1.128.0: DELETE /api/v1/fields/:id removes the staff assignments of another farmer's field; " +
@@ -66,7 +66,7 @@ test.describe('Field ownership', { tag: '@api' }, () => {
     "a farmer can add a field to another farmer's account (known defect)",
     { annotation: [{ type: 'issue', description: BODY_CAN_SET_OWNER }] },
     async ({ registeredUser, fieldsApi, otherFieldsApi }) => {
-      const field = buildField();
+      const field = recordTestData('field', buildField());
       const fieldForAnotherFarmer = { ...field, userId: registeredUser.id };
 
       // The status is not asserted: it depends on whether the sender owns any field (201) or none (500).
