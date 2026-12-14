@@ -189,9 +189,9 @@ accessibility, performance and security testing.
 
 ## Test catalogue
 
-Five business scenarios, run as **24 test cases** (the framework's own self-tests are not counted). Invalid
-registrations, invalid fields and page states are **data-driven**: a typed table of cases and one generated test per
-row, so the report shows each case on its own.
+Five business scenarios, run as **29 test cases** (the framework's own self-tests are not counted). Invalid
+registrations, invalid fields, requests without a token and page states are **data-driven**: a typed table of cases and
+one generated test per row, so the report shows each case on its own.
 
 | #   | Test                                                                                                      | Layer  | Business value                                                                                                       | File                                                            |
 | --- | --------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -215,14 +215,14 @@ message (`public/js/pages/staff-fields-main.js:43`). Expected: the load error is
 
 **2. The fields API accepts invalid fields (Test 2).** `POST /api/v1/fields` stores the body without validation
 (`services/resource.service.js:175`), so a negative or zero area and an empty or blank name are saved with 201. `PUT`
-skips validation too. Expected: 400 with a validation message.
+skips validation too and saves a negative area. Expected: 400 with a validation message.
 
 **3. Deleting someone else's field wipes its staff assignments (Test 2).** The field survives, but `cascadeDelete()` in
 `services/resource.service.js` removes its assignments without checking the owner, and the API answers 200. Expected:
 the owner's assignment is still there.
 
 **4. A farmer can add a field to someone else's account (Test 2).** `create()` in the same file lets `userId` from the
-request body overwrite the logged-in user's id. `update()` merges the body in the same way, so a `PUT` can move a field
+request body overwrite the logged-in user's id. `update()` merges the body in the same way, so a `PUT` moves a field
 to another account. Expected: the field does not appear in the other farmer's list.
 
 **5. An error while saving a field stays hidden (Test 5).** When the save fails, the form stays open and shows no
@@ -286,8 +286,9 @@ follow. Those rules are committed:
 - **`.claude/skills/`** holds step-by-step procedures for adding coverage (`add-api-test`, `add-ui-test`,
   `add-mocked-test`) and a pre-merge review that requires evidence for each claim (`review-changes`).
 
-The assistant prepared every change on a branch with a pull request; each one was reviewed and merged by hand, and CI
-gates the result. The code needs no AI to run or maintain.
+The assistant prepared every change on a branch, and I merged each pull request myself. Every one since PR #9, which
+added CI, passed it first, and most later ones were also checked with the `review-changes` skill. The code needs no AI to
+run or maintain.
 
 ## Assumptions and limitations
 
