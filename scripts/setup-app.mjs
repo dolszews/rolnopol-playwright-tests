@@ -1,9 +1,10 @@
 // Usage: `npm run app:setup [-- <dir>]` (default: APP_DIR or ../rolnopol). An existing folder is left untouched.
 import { execFileSync, execSync } from 'node:child_process';
 import console from 'node:console';
-import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
+import { env } from '../config/env.ts';
 
 const REPO = 'https://github.com/jaktestowac/rolnopol';
 const WORKFLOW = join(import.meta.dirname, '..', '.github', 'workflows', 'e2e.yml');
@@ -28,6 +29,8 @@ try {
   // Through a shell: on Windows npm is npm.cmd, which execFile cannot start.
   execSync('npm ci --no-audit --no-fund', { cwd: dir, stdio: 'inherit' });
   copyFileSync(join(dir, '.env.example'), join(dir, '.env'));
+  // Lifts Rolnopol's API rate limit for the suite's API clients.
+  appendFileSync(join(dir, '.env'), `\nSYNTHETIC_TOKEN=${env.SYNTHETIC_TOKEN}\n`);
 } catch (error) {
   // A half-installed folder would be skipped as "already exists" on the next run.
   rmSync(dir, { recursive: true, force: true });

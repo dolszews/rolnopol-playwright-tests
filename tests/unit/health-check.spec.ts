@@ -1,26 +1,24 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
-import {
-  assertAppReachable,
-  assertEnvironmentReachable,
-  waitForFreshRateLimitWindow,
-} from '@config/health-check';
+import { assertAppReachable, assertEnvironmentReachable, warnWhenRateLimited } from '@config/health-check';
 import { API_ROUTES, UI_ROUTES } from '@src/config/routes';
 
 function startServer(
   status: number,
   seen: string[] = [],
   headers: Record<string, string> = {},
-): Promise<{ server: Server; url: string }> {
+): Promise<{ server: Server; url: string; requests: IncomingMessage[] }> {
+  const requests: IncomingMessage[] = [];
   const server = createServer((req, res) => {
+    requests.push(req);
     seen.push(req.url ?? '');
     res.writeHead(status, headers).end('{}');
   });
   return new Promise((done) =>
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address() as AddressInfo;
-      done({ server, url: `http://127.0.0.1:${port}` });
+      done({ server, url: `http://127.0.0.1:${port}`, requests });
     }),
   );
 }
@@ -127,82 +125,33 @@ test.describe('assertEnvironmentReachable', () => {
   });
 });
 
-test.describe('waitForFreshRateLimitWindow', () => {
-  const limited = (remaining: number, reset: number, limit = 100) => ({
-    'RateLimit-Limit': String(limit),
-    'RateLimit-Remaining': String(remaining),
-    'RateLimit-Reset': String(reset),
-  });
-
-  async function probe(status: number, headers: Record<string, string>, baseSuffix = '') {
-    const seen: string[] = [];
-    const waits: number[] = [];
-    const logs: string[] = [];
-    const { server, url } = await startServer(status, seen, headers);
+test.describe('warnWhenRateLimited', () => {
+  async function probe(headers: Record<string, string>) {
+    const warnings: string[] = [];
+    const { server, url, requests } = await startServer(200, [], headers);
     try {
-      await waitForFreshRateLimitWindow(url + baseSuffix, {
-        sleep: (ms) => {
-          waits.push(ms);
-          return Promise.resolve();
-        },
-        log: (message) => logs.push(message),
-      });
+      await warnWhenRateLimited(url, 'secret', (message) => warnings.push(message));
     } finally {
       server.close();
     }
-    return { seen, waits, logs };
+    return { warnings, requests };
   }
 
-  test('starts at once when the probe opened a fresh window', async () => {
-    const { seen, waits } = await probe(401, limited(99, 30));
-    expect(seen).toEqual([API_ROUTES.fields]);
-    expect(waits).toEqual([]);
+  test('is silent when Rolnopol accepts the token', async () => {
+    const { warnings, requests } = await probe({ 'X-Synthetic-Verified': 'true' });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.headers).toMatchObject({ 'x-synthetic-token': 'secret' });
+    expect(warnings).toEqual([]);
   });
 
-  test('waits for the reset when an earlier run used part of the window', async () => {
-    const { waits, logs } = await probe(401, limited(41, 12));
-    expect(waits).toEqual([13_000]);
-    expect(logs.join()).toMatch(/41 of 100 .* 13 s/);
+  test('explains the fix when Rolnopol refuses the token', async () => {
+    const { warnings } = await probe({ 'X-Synthetic-Verified': 'false' });
+    expect(warnings.join()).toMatch(/100 API requests per 30 s.*SYNTHETIC_TOKEN.*restart/s);
+    expect(warnings.join(), 'the token stays out of the logs').not.toContain('secret');
   });
 
-  test('starts at once while enough is left for a full run', async () => {
-    const { waits } = await probe(401, limited(65, 20));
-    expect(waits).toEqual([]);
-  });
-
-  test('waits once fewer are left than a full run needs', async () => {
-    const { waits } = await probe(401, limited(64, 20));
-    expect(waits).toEqual([21_000]);
-  });
-
-  test('never waits longer than one window', async () => {
-    const { waits } = await probe(401, limited(10, 600));
-    expect(waits).toEqual([31_000]);
-  });
-
-  test('fails with a readable message when the probe cannot reach the app', async () => {
-    await expect(waitForFreshRateLimitWindow('http://127.0.0.1:1')).rejects.toThrow(
-      /Rate-limit probe of http:\/\/127\.0\.0\.1:1 failed/,
-    );
-  });
-
-  test('waits for the reset when the window is used up (429)', async () => {
-    const { waits } = await probe(429, limited(0, 7));
-    expect(waits).toEqual([8_000]);
-  });
-
-  test('starts at once when the limiter is effectively off (NODE_ENV=test)', async () => {
-    const { waits } = await probe(401, limited(999_900, 20, 1_000_000));
-    expect(waits).toEqual([]);
-  });
-
-  test('starts at once when the app sends no rate-limit headers', async () => {
-    const { waits } = await probe(401, {});
-    expect(waits).toEqual([]);
-  });
-
-  test('keeps a path prefix in the base URL', async () => {
-    const { seen } = await probe(401, limited(99, 30), '/rolnopol');
-    expect(seen).toEqual([`/rolnopol${API_ROUTES.fields}`]);
+  test('explains the fix when Rolnopol ignores the header', async () => {
+    const { warnings } = await probe({});
+    expect(warnings).toHaveLength(1);
   });
 });
