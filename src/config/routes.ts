@@ -22,3 +22,5 @@ export const UI_ROUTES = {
   profile: '/profile.html',
   fields: '/staff-fields-main.html',
 } as const;
+
+export const SYNTHETIC_TOKEN_HEADER = 'X-Synthetic-Token';

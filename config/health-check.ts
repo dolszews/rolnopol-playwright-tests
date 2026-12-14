@@ -1,4 +1,4 @@
-import { API_ROUTES, UI_ROUTES } from '@src/config/routes';
+import { API_ROUTES, SYNTHETIC_TOKEN_HEADER, UI_ROUTES } from '@src/config/routes';
 
 // `base + path` like the API clients, so a path prefix such as https://host/rolnopol is kept.
 // env.ts already strips trailing slashes, but direct callers (unit tests) may pass one.
@@ -39,40 +39,36 @@ async function assertUiReachable(baseUrl: string, timeoutMs: number): Promise<vo
   }
 }
 
-// A full run uses about 60 of Rolnopol's 100 API requests per 30 s, so a run started right after another
-// one gets 429s mid-run and leaks the users whose cleanup was refused. 65 is a full run plus a small margin,
-// so a quick rerun of one spec still starts at once; raise it as the suite grows. NODE_ENV=test reports a
-// limit far above it.
-const REQUESTS_A_RUN_NEEDS = 65;
-const WINDOW_SECONDS = 30;
-
-type WaitOptions = { sleep?: (ms: number) => Promise<void>; log?: (message: string) => void };
-
-export async function waitForFreshRateLimitWindow(
+/** Rolnopol exempts only requests with its own SYNTHETIC_TOKEN from the API rate limit. */
+export async function warnWhenRateLimited(
   apiBaseUrl: string,
-  { sleep = (ms) => new Promise((done) => setTimeout(done, ms)), log = console.log }: WaitOptions = {},
+  syntheticToken: string,
+  warn: (message: string) => void = console.warn,
 ): Promise<void> {
-  let headers: Headers;
+  let verified: string | null;
   try {
-    ({ headers } = await fetch(join(apiBaseUrl, API_ROUTES.fields), { signal: AbortSignal.timeout(5_000) }));
+    const { headers } = await fetch(join(apiBaseUrl, API_ROUTES.health), {
+      headers: { [SYNTHETIC_TOKEN_HEADER]: syntheticToken },
+      signal: AbortSignal.timeout(5_000),
+    });
+    verified = headers.get('X-Synthetic-Verified');
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Rate-limit probe of ${apiBaseUrl} failed (${reason})`, { cause: error });
+    warn(`Could not check the rate limit of ${apiBaseUrl} (${reason})`);
+    return;
   }
-  const remainingHeader = headers.get('RateLimit-Remaining');
-  if (remainingHeader === null) return;
-  const remaining = Number(remainingHeader);
-  if (!(remaining < REQUESTS_A_RUN_NEEDS)) return;
+  if (verified === 'true') return;
 
-  const limit = headers.get('RateLimit-Limit') ?? '?';
-  const resetSeconds = Number(headers.get('RateLimit-Reset') ?? WINDOW_SECONDS);
-  const waitSeconds =
-    Math.min(Number.isFinite(resetSeconds) ? resetSeconds : WINDOW_SECONDS, WINDOW_SECONDS) + 1;
-  log(
-    `Rolnopol rate limit: ${remaining} of ${limit} API requests left in this window, ` +
-      `waiting ${waitSeconds} s for a fresh one`,
+  // Rolnopol answers "false" to a wrong token, and sends no such header while the feature flag is off.
+  const fix =
+    verified === null
+      ? 'turn on its syntheticMonitoringEnabled feature flag'
+      : "set the same SYNTHETIC_TOKEN in Rolnopol's .env (default value: see .env.example) and restart it";
+  warn(
+    `Rolnopol at ${apiBaseUrl} does not accept the SYNTHETIC_TOKEN of this run, so its limit of 100 API requests ` +
+      'per 30 s applies: runs close together can fail with HTTP 429 and leave test users behind. ' +
+      `To lift it, ${fix}.`,
   );
-  await sleep(waitSeconds * 1_000);
 }
 
 export async function assertEnvironmentReachable(

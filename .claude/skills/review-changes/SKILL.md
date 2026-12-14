@@ -36,10 +36,10 @@ would be left behind).
    - UI specs against the real app: `--repeat-each=20` or more. A test that fails 1 run in 20 passes three
      runs in a row about 85% of the time, so three repeats prove little for a timing race. (That is how
      the add-field focus race in `FieldsPage` slipped past a 3× run.)
-   - Rolnopol rate-limits per IP (HTTP 429: 100 API requests per 30 s, plus the auth limit), which breaks
-     long repeat runs and leaks users whose teardown got a 429. For them, start a second, unthrottled
-     instance from a **separate copy** (`git clone ../rolnopol ../rolnopol-test`, then `npm ci` and
-     `cp .env.example .env` there), never from `../rolnopol`: `NODE_ENV=test` resets the shared
+   - Rolnopol allows 100 API requests per 30 s per IP. The API clients are exempt through `SYNTHETIC_TOKEN`
+     (a run warns when the app doesn't accept it); browser requests are not, so long UI repeat runs get
+     HTTP 429. For them, start a second, unthrottled instance from a **separate copy**
+     (`npm run app:setup -- ../rolnopol-test`), never from `../rolnopol`: `NODE_ENV=test` resets the shared
      `data/*.json` files. Start it with `npx cross-env PORT=3100 NODE_ENV=test node ./api/index.js` and run
      with `npx cross-env BASE_URL=http://localhost:3100 API_BASE_URL=http://localhost:3100 …`.
      Stop it afterwards. Do not restart the user's own instance.

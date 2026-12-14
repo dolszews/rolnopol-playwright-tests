@@ -4,7 +4,7 @@ import { parse } from 'dotenv';
 import { z } from 'zod';
 
 const ENV_NAMES = ['local', 'ci', 'staging'] as const;
-const KEYS = ['BASE_URL', 'API_BASE_URL', 'START_APP', 'APP_DIR', 'WORKERS'] as const;
+const KEYS = ['BASE_URL', 'API_BASE_URL', 'START_APP', 'APP_DIR', 'WORKERS', 'SYNTHETIC_TOKEN'] as const;
 
 /** `z.coerce.boolean()` treats "false" as true, so parse the literal strings explicitly. */
 const booleanFromString = z
@@ -32,12 +32,14 @@ const schema = z
     START_APP: booleanFromString.default(false),
     APP_DIR: z.string().min(1).default('../rolnopol'),
     WORKERS: z.coerce.number().int().positive().optional(),
+    SYNTHETIC_TOKEN: z.string().min(1),
   })
   .transform((e) => ({ ...e, API_BASE_URL: e.API_BASE_URL ?? e.BASE_URL }));
 
 export type Env = z.infer<typeof schema>;
 
-const DEFAULTS = { BASE_URL: 'http://localhost:3000' };
+// The token is no secret locally: it only lifts the API rate limit of an app you run yourself.
+const DEFAULTS = { BASE_URL: 'http://localhost:3000', SYNTHETIC_TOKEN: 'rolnopol-playwright-tests' };
 
 /** Precedence: defaults < `.env` < `.env.<name>` < shell. Never mutates `process.env`. */
 export function loadEnv(

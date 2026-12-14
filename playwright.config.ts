@@ -32,6 +32,7 @@ export default defineConfig({
       ? {
           command: 'npm start',
           cwd: env.APP_DIR,
+          env: { SYNTHETIC_TOKEN: env.SYNTHETIC_TOKEN },
           url: env.API_BASE_URL + API_ROUTES.health,
           reuseExistingServer: !CI,
           timeout: 120_000,

@@ -50,17 +50,15 @@ Commit: `feat(pages): add <Name>Page`, `feat(fixtures): add <name>Page fixture`.
 ## 4. Prove it is stable
 
 UI tests against the real app need many repeats: a race that fails 1 run in 20 passes 3 runs in a row
-about 85% of the time. Rolnopol rate-limits per IP (100 API requests per 30 s; login and register have their
-own limit of 1000), so long runs get 429s and leak users whose teardown was refused. Use an unthrottled
-instance.
+about 85% of the time. Rolnopol allows 100 API requests per 30 s per IP, and browser requests don't carry the
+token that exempts the API clients, so long UI runs get 429s. Use an unthrottled instance.
 
 Run it from a **separate copy** of Rolnopol, never from `../rolnopol`: `NODE_ENV=test` resets the `data/*.json`
 files at startup, and those are the files the user's own :3000 instance reads and writes back.
 
 ```bash
 # once: a separate copy
-git clone ../rolnopol ../rolnopol-test
-(cd ../rolnopol-test && npm ci && cp .env.example .env)
+npm run app:setup -- ../rolnopol-test
 # in another terminal; stop it afterwards
 cd ../rolnopol-test && npx cross-env PORT=3100 NODE_ENV=test node ./api/index.js
 # point both the browser and the API calls at it
