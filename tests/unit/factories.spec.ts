@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { buildField } from '@src/data/factories/field.factory';
+import { buildStaffMember } from '@src/data/factories/staff.factory';
 import { buildUser, toDisplayedName } from '@src/data/factories/user.factory';
 
 test.describe('buildUser', () => {
@@ -56,6 +57,18 @@ test.describe('buildField', () => {
 
   test('overrides win over generated values', () => {
     expect(buildField({ area: 7 }).area).toBe(7);
+  });
+});
+
+test.describe('buildStaffMember', () => {
+  test('generates unique, recognisable surnames', () => {
+    const surnames = Array.from({ length: 200 }, () => buildStaffMember().surname);
+    expect(new Set(surnames).size).toBe(200);
+    expect(surnames[0]).toMatch(/^QA-Staff-/);
+  });
+
+  test('overrides win over generated values', () => {
+    expect(buildStaffMember({ age: 40 }).age).toBe(40);
   });
 });
 
