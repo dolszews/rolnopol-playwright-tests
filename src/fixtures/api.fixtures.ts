@@ -40,7 +40,8 @@ async function withRegisteredUser(
 ): Promise<void> {
   const user = recordTestData(label, buildUser());
   const { status, body } = await authApi.register(user);
-  expect(status, `register ${user.email}: ${JSON.stringify(body)}`).toBe(201);
+  // Without `data`, which holds the session token: the report shows this message as a step title.
+  expect(status, `register ${user.email}: ${JSON.stringify({ ...body, data: undefined })}`).toBe(201);
   const { token, user: created } = expectData({ status, body }, `register ${user.email}`);
 
   await use({ ...user, token, id: created.id });

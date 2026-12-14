@@ -71,6 +71,8 @@ Read each added or changed spec and the fixtures it uses. For each question, a "
   only for the value the test is about? Literal emails, names, ids or passwords are findings.
 - Is it unique per call (timestamp + random) so parallel workers, `--repeat-each` and leftover data in the
   persistent JSON DB never collide? Is a new factory pinned in `tests/unit/factories.spec.ts`?
+- Is generated data wrapped in `recordTestData()`, as it is sent (invalid values included)? Does every new secret
+  field stay out of it, and out of `expect` messages, which the report shows as step titles?
 - Are derived values derived (`${user.password}-wrong`, `field.area + 1`) instead of retyped?
 - Does the test assert only on what it created (by unique name/id)? List length, "first row", or a
   hardcoded id against the real app is a flake waiting to happen: user ids are reused after deletion.
