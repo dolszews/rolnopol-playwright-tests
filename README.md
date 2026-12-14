@@ -259,6 +259,8 @@ Only `.env.example` and `.env.ci` are committed; other env files are gitignored,
 - **list** in the terminal, **HTML** in `playwright-report/` (`npm run report`), **JUnit** in
   `test-results/junit.xml` for CI dashboards; on CI also **GitHub** annotations and **blob** reports for
   shard merging.
+- **Generated test data** is shown on each test as a `test data` annotation, so a failure with random data can be
+  understood from the report. The annotation gives only the length of a password, and no tokens.
 - On failure: screenshot and video; on the first retry: a full **trace** (`npx playwright show-trace`).
   CI retries twice and forbids `test.only`.
 
