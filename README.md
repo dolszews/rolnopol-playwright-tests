@@ -190,8 +190,8 @@ accessibility, performance and security testing.
 ## Test catalogue
 
 Five business scenarios, run as **29 test cases** (the framework's own self-tests are not counted). Invalid
-registrations, invalid fields, requests without a token and page states are **data-driven**: a typed table of cases and one generated test per
-row, so the report shows each case on its own.
+registrations, invalid fields, requests without a token and page states are **data-driven**: a typed table of cases and
+one generated test per row, so the report shows each case on its own.
 
 | #   | Test                                                                                                      | Layer  | Business value                                                                                                       | File                                                            |
 | --- | --------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -286,8 +286,9 @@ follow. Those rules are committed:
 - **`.claude/skills/`** holds step-by-step procedures for adding coverage (`add-api-test`, `add-ui-test`,
   `add-mocked-test`) and a pre-merge review that requires evidence for each claim (`review-changes`).
 
-The assistant prepared every change on a branch. Each change went through a pull request, was checked with the
-`review-changes` skill, and was merged by me after CI passed. The code needs no AI to run or maintain.
+The assistant prepared every change on a branch, and I merged each pull request myself. Every one since PR #9, which
+added CI, passed it first, and most later ones were also checked with the `review-changes` skill. The code needs no AI to
+run or maintain.
 
 ## Assumptions and limitations
 
