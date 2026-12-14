@@ -145,7 +145,7 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 ├─ config/
 │  ├─ env.ts                   loadEnv(): defaults < .env < .env.<TEST_ENV> < shell, validated by zod
 │  ├─ health-check.ts          assertEnvironmentReachable(): fail-fast API (+ separate UI) check
-│  └─ global-setup.ts          health check, then waits for a fresh rate-limit window
+│  └─ global-setup.ts          health check, then a warning if the app would rate-limit the run
 ├─ src/
 │  ├─ config/routes.ts         every API path and UI route, defined once
 │  ├─ api/                     BaseApiClient (token, envelope, never throws), AuthApi, FieldsApi, models
@@ -254,13 +254,14 @@ are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell environment** and 
 - `.env` is read by **every** run, unit tests included, so an invalid value there (e.g. `BASE_URL` without
   `http://`) stops even `npm run test:unit` with "Invalid test env".
 
-| Variable       | Default                      | Meaning                                                  |
-| -------------- | ---------------------------- | -------------------------------------------------------- |
-| `BASE_URL`     | `http://localhost:3000`      | Where the UI is served (an origin, no path)              |
-| `API_BASE_URL` | = `BASE_URL`                 | API host, if different (may include a path)              |
-| `START_APP`    | `false`                      | Let Playwright start Rolnopol (`npm start` in `APP_DIR`) |
-| `APP_DIR`      | `../rolnopol`                | Rolnopol checkout used when `START_APP=true`             |
-| `WORKERS`      | Playwright default (2 on CI) | Worker count                                             |
+| Variable          | Default                      | Meaning                                                           |
+| ----------------- | ---------------------------- | ----------------------------------------------------------------- |
+| `BASE_URL`        | `http://localhost:3000`      | Where the UI is served (an origin, no path)                       |
+| `API_BASE_URL`    | = `BASE_URL`                 | API host, if different (may include a path)                       |
+| `START_APP`       | `false`                      | Let Playwright start Rolnopol (`npm start` in `APP_DIR`)          |
+| `APP_DIR`         | `../rolnopol`                | Rolnopol checkout used when `START_APP=true`                      |
+| `WORKERS`         | Playwright default (2 on CI) | Worker count                                                      |
+| `SYNTHETIC_TOKEN` | `rolnopol-playwright-tests`  | Lifts Rolnopol's API rate limit; must match the app's own setting |
 
 `.env.example` and `.env.ci` are committed; `.env`, `.env.local` (and `.env.*.local`) are gitignored, so secrets never
 land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/env.ts`, create
@@ -310,13 +311,13 @@ and CI gates the result. The assistant is a tool here: the design decisions are 
 - **Rolnopol keeps data in JSON files** under its `data/` directory, so data accumulates across local runs.
   The suite is built for this (unique data, cleanup, assertions on own entities); CI always starts from a
   fresh checkout.
-- **Rate limiting:** Rolnopol rate-limits per IP: 100 requests per 30 s for the API, and a separate, looser
-  limit of 1000 per 30 s for login and registration. One full run uses about 60 API requests, so before the
-  suite starts the global setup checks the window and, if fewer than 65 requests are left, waits until it
-  resets (about 30 s at most, with a line saying so). Back-to-back full runs therefore pass, and a quick rerun
-  of one spec still starts at once. Long `--repeat-each` × workers loops hit the API limit (HTTP 429, and users
-  leak when their teardown is refused). For those, run an unthrottled copy of Rolnopol as described in the
-  `add-ui-test` skill (`.claude/skills/add-ui-test/SKILL.md`, "Prove it is stable").
+- **Rate limiting:** Rolnopol allows 100 API requests per 30 s per IP (login and registration have their own
+  limit of 1000). It exempts requests that carry its `SYNTHETIC_TOKEN` in an `X-Synthetic-Token` header, so the
+  API clients send one. `app:setup` and `test:with-app` configure the token; for a Rolnopol set up any other way,
+  add `SYNTHETIC_TOKEN=rolnopol-playwright-tests` to its `.env` and restart it. Until then the run prints a
+  warning, and runs close together can get HTTP 429. Requests made by the browser don't carry the token, so
+  long `--repeat-each` loops of UI tests still hit the limit. For those, run an unthrottled copy of Rolnopol as
+  described in the `add-ui-test` skill (`.claude/skills/add-ui-test/SKILL.md`, "Prove it is stable").
 - **Windows line endings:** `.gitattributes` forces LF, which Prettier requires. A Windows clone made before
   `.gitattributes` was added still has CRLF files and fails `format:check`; check them out again with
   `git rm --cached -r . && git reset --hard` (this discards uncommitted changes), or clone again.

@@ -15,7 +15,8 @@
 - Extend `BaseApiClient` and call `this.send<T>(method, API_ROUTES.x, body?)`. It never throws on non-2xx:
   return `ApiResponse<T>` and let the test assert status/body. Negative tests depend on this.
 - Rolnopol responses use the envelope `{ success, timestamp, data?, error?, message? }` (`ApiEnvelope<T>`).
-- Auth header is `token: <jwt>` (the client sets it when constructed with a token).
+- Auth header is `token: <jwt>` (the client sets it when constructed with a token). Every call also carries
+  `X-Synthetic-Token`, which lifts the API rate limit.
 - Need the payload of a response? Assert the status, then `expectData(res, 'label')`: it asserts `data` is
   present and returns it typed. Never write `body.data!`.
 - Rolnopol has no `GET /fields/:id`; look entities up through the list (`findByName`). Lookup helpers
