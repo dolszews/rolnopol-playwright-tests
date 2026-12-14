@@ -127,7 +127,7 @@ settings; the defaults already point at localhost:3000.
 | `npm run test:mocked`             | Frontend integration on a mocked API (needs the app only for its static files) |
 | `npm run test:unit`               | Framework self-tests; skips the health check, so no app needed                 |
 | `npm run report`                  | Open the last HTML report                                                      |
-| `npm run lint` / `lint:fix`       | ESLint                                                                         |
+| `npm run lint` / `lint:fix`       | ESLint; `lint` also fails on warnings                                          |
 | `npm run format` / `format:check` | Prettier                                                                       |
 | `npm run typecheck`               | `tsc --noEmit` (TypeScript 7)                                                  |
 
@@ -310,11 +310,12 @@ and CI gates the result. The assistant is a tool here: the design decisions are 
 - **Rolnopol keeps data in JSON files** under its `data/` directory, so data accumulates across local runs.
   The suite is built for this (unique data, cleanup, assertions on own entities); CI always starts from a
   fresh checkout.
-- **Rate limiting:** Rolnopol rate-limits per IP: the whole API to 100 requests per 30 s, and login/register
-  further. One full run uses about 60 API requests, so before the suite starts the global setup checks the
-  window and, if fewer than 65 requests are left, waits until it resets (about 30 s at most, with a line
-  saying so). Back-to-back full runs therefore pass, and a quick rerun of one spec still starts at once. Long `--repeat-each` × workers loops hit it (HTTP 429, and users leak
-  when their teardown is refused). For those, run an unthrottled copy of Rolnopol as described in the
+- **Rate limiting:** Rolnopol rate-limits per IP: 100 requests per 30 s for the API, and a separate, looser
+  limit of 1000 per 30 s for login and registration. One full run uses about 60 API requests, so before the
+  suite starts the global setup checks the window and, if fewer than 65 requests are left, waits until it
+  resets (about 30 s at most, with a line saying so). Back-to-back full runs therefore pass, and a quick rerun
+  of one spec still starts at once. Long `--repeat-each` × workers loops hit the API limit (HTTP 429, and users
+  leak when their teardown is refused). For those, run an unthrottled copy of Rolnopol as described in the
   `add-ui-test` skill (`.claude/skills/add-ui-test/SKILL.md`, "Prove it is stable").
 - **Windows line endings:** `.gitattributes` forces LF, which Prettier requires. A Windows clone made before
   `.gitattributes` was added still has CRLF files and fails `format:check`; check them out again with
