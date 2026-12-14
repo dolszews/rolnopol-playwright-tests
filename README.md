@@ -6,6 +6,9 @@ Test automation framework for [Rolnopol](https://github.com/jaktestowac/rolnopol
 **Playwright + TypeScript**. It covers the app's API, its UI user journeys and frontend integration on a
 mocked API, and runs the same way locally and in GitHub Actions.
 
+**[Latest test report](https://dolszews.github.io/rolnopol-playwright-tests/)**: the HTML report of the last run on
+`main`, no installation needed.
+
 **Found along the way:** five application defects, each pinned by a test and documented in
 [Known application defects](#known-application-defects). The two most serious cross account borders: a farmer can
 add a field to someone else's account, and deleting someone else's field wipes its staff assignments.
@@ -269,8 +272,9 @@ Only `.env.example` and `.env.ci` are committed; other env files are gitignored,
    via `webServer`.
 3. **report**: merges the shard blob reports into one HTML report, uploaded as the `playwright-report`
    artifact.
-4. **publish-report** (main only, opt-in): publishes that report to GitHub Pages. To turn it on, set
-   Settings → Pages → Source to "GitHub Actions" and add the repository variable `PUBLISH_REPORT=true`.
+4. **publish-report** (main only): publishes that report to
+   [GitHub Pages](https://dolszews.github.io/rolnopol-playwright-tests/), also when tests fail. In a fork it is off
+   until you set Settings → Pages → Source to "GitHub Actions" and add the repository variable `PUBLISH_REPORT=true`.
 
 ## AI-assisted development
 
@@ -293,7 +297,8 @@ gates the result. The code needs no AI to run or maintain.
   `SYNTHETIC_TOKEN`, so the API clients send one. `app:setup` and `test:with-app` configure it; for a Rolnopol set up
   any other way, add `SYNTHETIC_TOKEN=rolnopol-playwright-tests` to its `.env` and restart it. Without it the run
   prints a warning, and runs close together can get HTTP 429. Browser requests don't carry the token, so long
-  `--repeat-each` loops of UI tests can still hit the limit.
+  `--repeat-each` loops of UI tests can still hit the limit: run those on an unthrottled copy of Rolnopol (see
+  "Prove it is stable" in `.claude/skills/add-ui-test/SKILL.md`).
 - **Fields are deleted before their user.** Rolnopol's own cascade can miss fields under parallel load, because
   overlapping writes to its JSON files overwrite each other. It also reuses user ids, so a new user could inherit a
   leftover field.
