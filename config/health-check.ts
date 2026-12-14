@@ -7,7 +7,7 @@ const join = (baseUrl: string, path: string): string => `${baseUrl.replace(/\/+$
 const canonicalUrl = (url: string): string => new URL(url).href.replace(/\/+$/, '');
 
 export async function assertAppReachable(baseUrl: string, timeoutMs = 5_000): Promise<void> {
-  const hint = 'start it (see README) or run `npm run test:with-app`';
+  const hint = 'run `npm run app:setup` once, then start it (see README) or run `npm run test:with-app`';
   let response: Response;
   try {
     response = await fetch(join(baseUrl, API_ROUTES.health), { signal: AbortSignal.timeout(timeoutMs) });

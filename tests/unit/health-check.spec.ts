@@ -36,7 +36,7 @@ test.describe('assertAppReachable', () => {
   test('fails fast with a readable message when nothing listens', async () => {
     const started = Date.now();
     await expect(assertAppReachable('http://127.0.0.1:1')).rejects.toThrow(
-      /Rolnopol not reachable at http:\/\/127\.0\.0\.1:1/,
+      /Rolnopol not reachable at http:\/\/127\.0\.0\.1:1 .*npm run app:setup.*npm run test:with-app/,
     );
     expect(Date.now() - started).toBeLessThan(6_000);
   });

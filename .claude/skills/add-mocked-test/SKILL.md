@@ -43,7 +43,6 @@ const states = [
 ```
 
 - Static payloads go in `src/data/mocks/*.json`. The data is fully controlled, so exact counts are fine here.
-  Data a test generates (e.g. for a form) comes from a factory, wrapped in `recordTestData('<label>', buildX())`.
 - Check the app's error handling before writing error expectations. For example, Rolnopol's API service
   throws on 5xx (generic message) but returns the server's message on other 4xx.
 - Wait for the page to settle (`goto()` override) before asserting, or you may assert a transient state.

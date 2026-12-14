@@ -39,7 +39,7 @@ The app is the source of truth, not the docs or your assumptions.
    each validator rule) and watch it fail.
 5. **Fixture:** in `src/fixtures/api.fixtures.ts`, add `<x>Api` (authenticated with `apiToken`) and, for auth
    checks, an anonymous variant. Anything the fixture creates must be removed in its teardown, and the
-   removal asserted. Wrap the data it generates: `recordTestData('<x>', buildX())`.
+   removal asserted.
 
 Commit: `feat(api): add <resource> API client`, `feat(data): add <x> factory`, `feat(fixtures): ...`.
 
