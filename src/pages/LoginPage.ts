@@ -8,7 +8,7 @@ export class LoginPage extends BasePage {
   readonly emailInput: Locator = this.page.getByTestId('email-input');
   readonly passwordInput: Locator = this.page.getByTestId('password-input');
   readonly submitButton: Locator = this.page.getByTestId('login-submit-btn');
-  readonly message: Locator = this.page.getByTestId('login-message');
+  readonly invalidCredentialsNotification: Locator = this.notification('Invalid credentials');
 
   async login(email: string, password: string): Promise<void> {
     await this.emailInput.fill(email);

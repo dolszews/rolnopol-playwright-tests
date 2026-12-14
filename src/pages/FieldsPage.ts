@@ -27,6 +27,9 @@ export class FieldsPage extends BasePage {
   readonly nameInput: Locator = this.addFieldForm.getByLabel('Field Name', { exact: true });
   readonly areaInput: Locator = this.addFieldForm.getByLabel('Area (ha)', { exact: true });
   readonly submitAddFieldButton: Locator = this.addFieldForm.getByRole('button', { name: 'Add Field' });
+  readonly addFieldMessage: Locator = this.addFieldForm.locator('#fieldMessage');
+  // The page has a second #fieldMessage, under the field list and so behind the open modal.
+  readonly messageBehindModal: Locator = this.page.locator('#fieldMessage.message-modern');
   readonly emptyState: Locator = this.listMessage('No fields found.');
   readonly loadError: Locator = this.listMessage('Error loading fields.');
 
@@ -66,7 +69,8 @@ export class FieldsPage extends BasePage {
   // about the modal, not a bare test timeout. 10 s covers two sequential districts calls.
   async openAddFieldModal(): Promise<void> {
     await expect(async () => {
-      await this.openAddFieldButton.click({ timeout: 1_000 });
+      // A modal that opened just after the last attempt gave up covers the button, so don't click again.
+      if (!(await this.addFieldForm.isVisible())) await this.openAddFieldButton.click({ timeout: 1_000 });
       await expect(this.addFieldForm).toBeVisible({ timeout: 1_000 });
     }, 'add-field modal did not open').toPass({ timeout: this.timeouts.modal });
     await expect(this.nameInput, 'add-field modal never focused the name input').toBeFocused({

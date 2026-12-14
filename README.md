@@ -6,10 +6,11 @@ Test automation framework for [Rolnopol](https://github.com/jaktestowac/rolnopol
 **Playwright + TypeScript**. It covers the app's API, its UI user journeys and frontend integration on a
 mocked API, and runs the same way locally and in GitHub Actions.
 
-**Found along the way:** four application defects, each pinned by a test and documented in
+**Found along the way:** five application defects, each pinned by a test and documented in
 [Known application defects](#known-application-defects). The two most serious cross account borders: a farmer can
 add a field to someone else's account, and deleting someone else's field wipes its staff assignments. The others: the
-fields API saves invalid fields, and the fields page shows "No fields found." when loading fails.
+fields API saves invalid fields, and the fields page hides two errors: a failed load shows "No fields found.", and a
+failed save shows nothing.
 
 ```
 npm ci && npx playwright install chromium
@@ -149,10 +150,10 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 │  └─ global-setup.ts          health check, then a warning if the app would rate-limit the run
 ├─ src/
 │  ├─ config/routes.ts         every API path and UI route, defined once
-│  ├─ api/                     BaseApiClient (token, envelope, never throws), AuthApi, FieldsApi, models
+│  ├─ api/                     BaseApiClient (token, envelope, never throws), AuthApi, FieldsApi, StaffApi, models
 │  ├─ pages/                   BasePage + Register/Login/Profile/Fields page objects
 │  ├─ auth/session.ts          seedUiSession(): cookie-based UI login
-│  ├─ data/factories/          buildUser(), buildField(): unique, valid, overridable
+│  ├─ data/factories/          buildUser(), buildField(), buildStaffMember(): unique, valid, overridable
 │  ├─ data/mocks/              static mock payloads
 │  ├─ mocks/                   mockApi() with unmocked-call guard, fields page default mocks
 │  └─ fixtures/                api / ui / mocked fixtures; index.ts merges them into the `test` specs import
@@ -181,7 +182,7 @@ and the core domain object, rather than a little of everything:
 | Layer      | Used for                                                                    | Why                                                                    |
 | ---------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | API        | business rules, validation, authorization, the full create→delete lifecycle | fast and stable, so most of the cases live here                        |
-| UI         | the two journeys a user actually clicks through                             | proves pages and backend work together; kept few because UI is slowest |
+| UI         | the two journeys a user actually clicks through, and a refused login        | proves pages and backend work together; kept few because UI is slowest |
 | Mocked UI  | page states that are hard to produce on a real backend (server errors)      | exact data, no flakiness, no backend state                             |
 | Unit (own) | the framework itself: env loading, factories, mock guard, cleanup           | a broken helper fails here, not as a confusing e2e failure             |
 
@@ -203,14 +204,15 @@ accessibility, performance and security testing.
 
 ## Test catalogue
 
-Five business scenarios, run as **22 test cases**. Three of them are **data-driven**: a typed table of cases, and
+Five business scenarios, run as **24 test cases**. Three of them are **data-driven**: a typed table of cases, and
 one generated test per row, so the report shows each case on its own:
 
 - Test 1: five invalid registrations (bad email, short or missing password, short or HTML displayed name), each
   breaking one rule of a unique factory user, plus a duplicate email.
 - Test 2: four invalid fields (negative or zero area, empty or blank name), which pin a known defect (below). Its ownership
   cases use two farmers: one checks that accounts are separate, two pin defects where they are not.
-- Test 5: the `list`, `empty` and `error` states of the fields API.
+- Test 5: the `list`, `empty` and `error` states of the fields API, plus a save that fails with HTTP 500, which pins a
+  known defect (below).
 
 The framework's own self-tests (`tests/unit`) are not counted here.
 
@@ -218,9 +220,9 @@ The framework's own self-tests (`tests/unit`) are not counted here.
 | --- | --------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | 1   | New farmer can register and log in (+ invalid input → 400, duplicate → 409, wrong password → 401)         | API    | Account creation and authentication: the entry point to everything else. Also checks no password leaks in responses. | `tests/api/auth.spec.ts`                                        |
 | 2   | Farmer creates, updates and deletes a field (+ no token → 401, another farmer → no access; three defects) | API    | Full lifecycle of the core domain object, and that only its owner can reach it.                                      | `tests/api/fields.spec.ts`, `tests/api/field-ownership.spec.ts` |
-| 3   | New farmer registers in the UI, logs in, lands on their profile                                           | UI     | The key first-time user journey, end to end through real pages.                                                      | `tests/ui/registration.spec.ts`                                 |
+| 3   | New farmer registers in the UI, logs in, lands on their profile (+ wrong password → error message)        | UI     | The key first-time user journey, end to end through real pages.                                                      | `tests/ui/registration.spec.ts`, `tests/ui/login.spec.ts`       |
 | 4   | Logged-in farmer adds a field in the UI and it is persisted                                               | UI+API | The UI action really reaches the backend (checked through the API, not only on screen).                              | `tests/ui/fields.spec.ts`                                       |
-| 5   | Fields page renders the list / empty / error states of the fields API                                     | Mocked | Frontend behaviour for states that are hard to produce on a real backend (server errors, exact data).                | `tests/mocked/fields.mocked.spec.ts`                            |
+| 5   | Fields page renders the list / empty / error states of the fields API (+ a failed save; two defects)      | Mocked | Frontend behaviour for states that are hard to produce on a real backend (server errors, exact data).                | `tests/mocked/fields.mocked.spec.ts`                            |
 
 ### Known application defects
 
@@ -248,6 +250,11 @@ still be there.
 from the request body overwrite the logged-in user's id, so the new field appears in the other farmer's list. `update()`
 merges the body in the same way, so a `PUT` can move a field to another account. Once fixed, the field should not
 appear there.
+
+**5. An error while saving a field stays hidden (found by Test 5).** When `POST /api/v1/fields` fails, the form stays
+open and shows no message. The page has two elements with the id `fieldMessage` (Rolnopol v1.128.0,
+`public/staff-fields-main.html:594` and `:677`), and the script writes to the first one, which is behind the open form.
+Once fixed, the message should appear in the form.
 
 Why not `test.fail()`? It would turn _any_ failure into an expected one, including a page that didn't load
 or the unmocked-call guard firing, so the case would stop guarding anything.
