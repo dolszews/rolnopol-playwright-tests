@@ -16,7 +16,7 @@ if (!ref) {
   process.exit(1);
 }
 
-const dir = resolve(process.argv[2] ?? process.env.APP_DIR ?? '../rolnopol');
+const dir = resolve(process.argv[2] ?? env.APP_DIR);
 if (existsSync(dir)) {
   console.log(`${dir} already exists; left as it is. Delete it to set it up again at ${ref.slice(0, 7)}.`);
   process.exit(0);
