@@ -10,6 +10,7 @@ export const API_ROUTES = {
   authorization: '/api/v1/authorization',
   featureFlags: '/api/v1/feature-flags',
   staff: '/api/v1/staff',
+  staffMember: (id: number) => `/api/v1/staff/${id}`,
   animals: '/api/v1/animals',
   animalTypes: '/api/v1/animals/types',
   mapDistricts: '/api/v1/map/districts',

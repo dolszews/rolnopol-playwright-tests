@@ -6,9 +6,10 @@ Test automation framework for [Rolnopol](https://github.com/jaktestowac/rolnopol
 **Playwright + TypeScript**. It covers the app's API, its UI user journeys and frontend integration on a
 mocked API, and runs the same way locally and in GitHub Actions.
 
-**Found along the way:** two application defects, each pinned by a test and documented in
-[Known application defects](#known-application-defects): the fields page shows "No fields found." when loading
-fails, and the fields API saves invalid fields (negative area, empty name) without validation.
+**Found along the way:** four application defects, each pinned by a test and documented in
+[Known application defects](#known-application-defects). The two most serious cross account borders: a farmer can
+add a field to someone else's account, and deleting someone else's field wipes its staff assignments. The others: the
+fields API saves invalid fields, and the fields page shows "No fields found." when loading fails.
 
 ```
 npm ci && npx playwright install chromium
@@ -202,23 +203,24 @@ accessibility, performance and security testing.
 
 ## Test catalogue
 
-Five business scenarios, run as **19 test cases**. Three of them are **data-driven**: a typed table of cases, and
+Five business scenarios, run as **22 test cases**. Three of them are **data-driven**: a typed table of cases, and
 one generated test per row, so the report shows each case on its own:
 
 - Test 1: five invalid registrations (bad email, short or missing password, short or HTML displayed name), each
   breaking one rule of a unique factory user, plus a duplicate email.
-- Test 2: four invalid fields (negative or zero area, empty or blank name), which pin a known defect (below).
+- Test 2: four invalid fields (negative or zero area, empty or blank name), which pin a known defect (below). Its ownership
+  cases use two farmers: one checks that accounts are separate, two pin defects where they are not.
 - Test 5: the `list`, `empty` and `error` states of the fields API.
 
 The framework's own self-tests (`tests/unit`) are not counted here.
 
-| #   | Test                                                                                              | Layer  | Business value                                                                                                       | File                                 |
-| --- | ------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| 1   | New farmer can register and log in (+ invalid input → 400, duplicate → 409, wrong password → 401) | API    | Account creation and authentication: the entry point to everything else. Also checks no password leaks in responses. | `tests/api/auth.spec.ts`             |
-| 2   | Farmer creates, updates and deletes a field (+ no token → 401, invalid fields accepted: defect)   | API    | Full lifecycle of the core domain object, and that the endpoint is protected.                                        | `tests/api/fields.spec.ts`           |
-| 3   | New farmer registers in the UI, logs in, lands on their profile                                   | UI     | The key first-time user journey, end to end through real pages.                                                      | `tests/ui/registration.spec.ts`      |
-| 4   | Logged-in farmer adds a field in the UI and it is persisted                                       | UI+API | The UI action really reaches the backend (checked through the API, not only on screen).                              | `tests/ui/fields.spec.ts`            |
-| 5   | Fields page renders the list / empty / error states of the fields API                             | Mocked | Frontend behaviour for states that are hard to produce on a real backend (server errors, exact data).                | `tests/mocked/fields.mocked.spec.ts` |
+| #   | Test                                                                                                      | Layer  | Business value                                                                                                       | File                                                            |
+| --- | --------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1   | New farmer can register and log in (+ invalid input → 400, duplicate → 409, wrong password → 401)         | API    | Account creation and authentication: the entry point to everything else. Also checks no password leaks in responses. | `tests/api/auth.spec.ts`                                        |
+| 2   | Farmer creates, updates and deletes a field (+ no token → 401, another farmer → no access; three defects) | API    | Full lifecycle of the core domain object, and that only its owner can reach it.                                      | `tests/api/fields.spec.ts`, `tests/api/field-ownership.spec.ts` |
+| 3   | New farmer registers in the UI, logs in, lands on their profile                                           | UI     | The key first-time user journey, end to end through real pages.                                                      | `tests/ui/registration.spec.ts`                                 |
+| 4   | Logged-in farmer adds a field in the UI and it is persisted                                               | UI+API | The UI action really reaches the backend (checked through the API, not only on screen).                              | `tests/ui/fields.spec.ts`                                       |
+| 5   | Fields page renders the list / empty / error states of the fields API                                     | Mocked | Frontend behaviour for states that are hard to produce on a real backend (server errors, exact data).                | `tests/mocked/fields.mocked.spec.ts`                            |
 
 ### Known application defects
 
@@ -235,7 +237,17 @@ fixed, it should expect `loadError` visible.
 **2. The fields API accepts invalid fields (found by Test 2).** `POST /api/v1/fields` stores the request body as
 sent, with no validation (Rolnopol v1.128.0, `services/resource.service.js:175`), so a negative or zero area and an
 empty or blank name are all saved with 201. The four input-validation cases pin that 201; once fixed, they should
-expect 400 with the app's validation message.
+expect 400 with the app's validation message. `PUT` skips validation in the same way.
+
+**3. Deleting someone else's field wipes its staff assignments (found by Test 2).** The field itself survives, but
+`delete()` then calls `cascadeDelete()`, which removes every assignment of that field id without checking the owner
+(Rolnopol v1.128.0, `services/resource.service.js`). The API answers 200. Once fixed, the owner's assignment should
+still be there.
+
+**4. A farmer can add a field to someone else's account (found by Test 2).** `create()` in the same file lets `userId`
+from the request body overwrite the logged-in user's id, so the new field appears in the other farmer's list. `update()`
+merges the body in the same way, so a `PUT` can move a field to another account. Once fixed, the field should not
+appear there.
 
 Why not `test.fail()`? It would turn _any_ failure into an expected one, including a page that didn't load
 or the unmocked-call guard firing, so the case would stop guarding anything.
@@ -327,7 +339,8 @@ and CI gates the result. The assistant is a tool here: the design decisions are 
 - **Fields are deleted before their user.** Tests 2 and 4 don't delete their fields themselves: the
   `registeredUser` teardown deletes every field the user owns and checks none is left, then deletes the user.
   Rolnopol's own cascade on user delete is not enough: under parallel load about 1 field in 50 outlived its
-  owner, and the next user given the same id (Rolnopol reuses ids) inherited it. That is also why assertions
+  owner, and the next user given the same id (Rolnopol reuses ids) inherited it. Overlapping deletes can overwrite each
+  other, because `JSONDatabase.update()` reads the data, awaits, and only then writes it back. That is also why assertions
   only target uniquely named entities (`QA-Field-*`, `qa-<timestamp>-<random>@test.local`), never the length
   of a user's list.
 - **Chromium only** by default. To add Firefox/WebKit, add projects in `playwright.config.ts`, e.g.

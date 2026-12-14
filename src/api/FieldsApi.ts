@@ -1,6 +1,6 @@
 import { API_ROUTES } from '@src/config/routes';
 import { type ApiResponse, BaseApiClient } from './BaseApiClient';
-import type { Field, NewField } from './models';
+import type { Field, NewField, StaffAssignment, StaffMember } from './models';
 
 export class FieldsApi extends BaseApiClient {
   list(): Promise<ApiResponse<Field[]>> {
@@ -17,6 +17,14 @@ export class FieldsApi extends BaseApiClient {
 
   remove(id: Field['id']): Promise<ApiResponse<unknown>> {
     return this.send('DELETE', API_ROUTES.field(id));
+  }
+
+  assignStaff(fieldId: Field['id'], staffId: StaffMember['id']): Promise<ApiResponse<StaffAssignment>> {
+    return this.send('POST', API_ROUTES.fieldsAssign, { fieldId, staffId });
+  }
+
+  listAssignments(): Promise<ApiResponse<StaffAssignment[]>> {
+    return this.send('GET', API_ROUTES.fieldsAssign);
   }
 
   /** Throws when the list can't be read, so "not found" is never a misread response. */

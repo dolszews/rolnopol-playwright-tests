@@ -32,3 +32,17 @@ export type NewField = {
 };
 
 export type Field = NewField & { id: number };
+
+export type NewStaffMember = {
+  name: string;
+  surname: string;
+  age: number;
+};
+
+export type StaffMember = NewStaffMember & { id: number };
+
+export type StaffAssignment = {
+  id: number;
+  fieldId: Field['id'];
+  staffId: StaffMember['id'];
+};
