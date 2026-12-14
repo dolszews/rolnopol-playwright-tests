@@ -1,5 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { env } from '@config/env';
+import { SYNTHETIC_TOKEN_HEADER } from '@src/config/routes';
 import type { ApiEnvelope } from './models';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -25,7 +26,7 @@ export class BaseApiClient {
     const response = await this.request.fetch(env.API_BASE_URL + path, {
       method,
       data: body,
-      headers: token ? { token } : undefined,
+      headers: { [SYNTHETIC_TOKEN_HEADER]: env.SYNTHETIC_TOKEN, ...(token && { token }) },
     });
     const text = await response.text();
     return { status: response.status(), body: parseEnvelope<T>(text, response.ok()) };

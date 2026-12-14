@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { env } from '@config/env';
 import { expectData } from '@src/api/expectData';
 import { FieldsApi } from '@src/api/FieldsApi';
 
@@ -29,6 +30,31 @@ test.describe('BaseApiClient response parsing', () => {
   test('a non-JSON body is reported readably', async () => {
     const res = await new FieldsApi(fakeRequest(502, '<html>Bad gateway</html>')).remove(1);
     expect(res.body).toMatchObject({ success: false, error: 'Non-JSON response: <html>Bad gateway</html>' });
+  });
+});
+
+test.describe('BaseApiClient headers', () => {
+  async function sentHeaders(token?: string): Promise<Record<string, string> | undefined> {
+    let sent: Record<string, string> | undefined;
+    const request = {
+      fetch: (_url: string, options: { headers?: Record<string, string> }) => {
+        sent = options.headers;
+        return Promise.resolve({ status: () => 200, ok: () => true, text: () => Promise.resolve('{}') });
+      },
+    } as unknown as APIRequestContext;
+    await new FieldsApi(request, token).list();
+    return sent;
+  }
+
+  test('sends the synthetic token next to the user token', async () => {
+    expect(await sentHeaders('user-token')).toEqual({
+      token: 'user-token',
+      'X-Synthetic-Token': env.SYNTHETIC_TOKEN,
+    });
+  });
+
+  test('an anonymous client sends no user token', async () => {
+    expect(await sentHeaders()).toEqual({ 'X-Synthetic-Token': env.SYNTHETIC_TOKEN });
   });
 });
 

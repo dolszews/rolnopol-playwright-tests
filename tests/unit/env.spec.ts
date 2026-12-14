@@ -104,4 +104,10 @@ test.describe('loadEnv', () => {
     expect(env.START_APP).toBe(true);
     expect(env.WORKERS).toBe(3);
   });
+
+  test('reads SYNTHETIC_TOKEN, with a default that needs no setup', () => {
+    expect(loadEnv('local', dirWith(), NO_SHELL_VARS).SYNTHETIC_TOKEN).not.toBe('');
+    const dir = dirWith({ '.env': 'SYNTHETIC_TOKEN=my-token\n' });
+    expect(loadEnv('local', dir, NO_SHELL_VARS).SYNTHETIC_TOKEN).toBe('my-token');
+  });
 });
