@@ -8,9 +8,7 @@ mocked API, and runs the same way locally and in GitHub Actions.
 
 **Found along the way:** five application defects, each pinned by a test and documented in
 [Known application defects](#known-application-defects). The two most serious cross account borders: a farmer can
-add a field to someone else's account, and deleting someone else's field wipes its staff assignments. The others: the
-fields API saves invalid fields, and the fields page hides two errors: a failed load shows "No fields found.", and a
-failed save shows nothing.
+add a field to someone else's account, and deleting someone else's field wipes its staff assignments.
 
 ```
 npm ci && npx playwright install chromium
@@ -46,9 +44,8 @@ npm run test:with-app   # Playwright starts Rolnopol, runs everything, stops it
 | **husky** + **lint-staged** + **commitlint**                              | Git hooks: ESLint and Prettier fix the staged files on commit, and the message must follow Conventional Commits. CI stays the real gate.               |
 | **GitHub Actions**                                                        | Quality gate, then sharded e2e against a pinned Rolnopol commit, then one merged HTML report.                                                          |
 
-**Why two TypeScript packages:** TypeScript 7, the native compiler, does the type check (`npm run typecheck`).
-typescript-eslint still needs the TypeScript 6.0 API, so the `typescript` package is the 6.0 compatibility build,
-pinned by `overrides`. Once typescript-eslint supports 7, the 6.0 package can go.
+**Why two TypeScript packages:** TypeScript 7 does the type check, but typescript-eslint still needs the 6.0 API, so
+the `typescript` package stays on 6.0 until it supports 7.
 
 ## Architecture decisions
 
@@ -61,42 +58,34 @@ config/  → environment loading, validation, global health check
 ```
 
 Specs contain no selectors, no raw HTTP paths and no hard-coded test data, so a spec reads like the business
-scenario it covers. When the UI changes, the page object changes; when an endpoint moves, `src/config/routes.ts`
-changes. Specs stay as they are.
+scenario it covers. When the UI or an endpoint changes, only the page object or `src/config/routes.ts` changes.
 
-**Fixtures instead of `beforeEach`.** Everything a test needs is a typed fixture (`authApi`, `fieldsApi`,
-`registeredUser`, `loggedInFieldsPage`, `mockedFieldsPage`…). A test asks for what it needs by name, and Playwright
-builds only that and tears it down afterwards. Fixtures are kept in one file per layer (`api`, `ui`, `mocked`);
-the UI fixtures extend the API ones, since a logged-in page needs a registered user, and `src/fixtures/index.ts`
-merges them with `mergeTests` into the one `test` every spec imports.
+**Fixtures instead of `beforeEach`.** Everything a test needs is a typed fixture (`fieldsApi`, `registeredUser`,
+`loggedInFieldsPage`, `mockedFieldsPage`…). Playwright builds only what the test asks for and tears it down
+afterwards. There is one fixture file per layer, merged in `src/fixtures/index.ts` into the one `test` every spec
+imports.
 
-**Each test owns its data, which is what makes parallel runs safe.** `registeredUser` registers a fresh user
-through the API. Its teardown deletes the user's fields, then the user, and asserts that both worked. Users
-created through the UI are deleted by the `cleanupUsers` fixture, even if the test fails halfway. Assertions target
-the entities the test created (a unique name or id), never list lengths or "the first row". As a result,
-`fullyParallel: true` is on, and leftover data from earlier runs can't affect results.
+**Each test owns its data, which is what makes parallel runs safe.** `registeredUser` registers a fresh user through
+the API; its teardown deletes the user's fields, then the user, and asserts that both worked. Users created through
+the UI are deleted by `cleanupUsers`, even if the test fails halfway. Assertions target the entities the test created,
+never list lengths or "the first row", so leftover data can't affect results.
 
-**UI login via cookies, not the login form.** Only the registration journey goes through the login form.
-Other UI tests get a session from `seedUiSession()`, which sets the `rolnopolToken` and `rolnopolIsLogged`
-cookies from an API token. That is faster, and a broken login page fails only the login test.
+**UI login via cookies, not the login form.** Only the registration and login tests use the form. The others get a
+session from `seedUiSession()`, which sets the app's cookies from an API token. That is faster, and a broken login
+page fails only the tests about it.
 
-**Mocked tests cannot reach a real backend.** `mockApi(page)` installs a catch-all for `/api/**` before
-any specific mock. Any call the test didn't mock is aborted and recorded, and the `mockedFieldsPage` fixture
-fails the test in teardown if anything was recorded. Default mocks for the page's other calls live in
-`src/mocks/fieldsPageDefaults.ts`, so a test overrides only the endpoint it is about.
+**Mocked tests cannot reach a real backend.** `mockApi(page)` installs a catch-all for `/api/**`: any call the test
+didn't mock is aborted and recorded, and the fixture then fails the test in teardown. Default mocks cover the page's
+other calls, so a test overrides only the endpoint it is about.
 
-**Fail fast on a misconfigured run.** `globalSetup` checks `GET /api/v1/healthcheck` (5 s timeout). If the
-app isn't up, the run stops with `Rolnopol not reachable at <url> (<reason>) – start it (see README) or run
-with START_APP=true`, instead of every test timing out. If the UI is served from a different address than
-the API, its login page is probed as well and must answer 2xx (`Rolnopol UI not reachable at <url> (…) –
-check BASE_URL` otherwise). Unit self-tests set `NO_APP=1`, so they never check or start the app.
+**Fail fast on a misconfigured run.** Global setup checks that the app answers (5 s timeout). If it doesn't, the run
+stops with one clear message instead of every test timing out.
 
-**Selector priority:** `data-testid` → role/label → id. The fields page has no test ids, so its ids are
-kept in `FieldsPage` and nowhere else.
+**Selector priority:** `data-testid` → role/label → id. The fields page has no test ids, so its ids are kept in
+`FieldsPage` and nowhere else.
 
-**The framework tests itself.** `tests/unit` checks the env loader, health check, factories (e.g. 200
-generated users are all unique) and the mock helper (e.g. an unmocked call is blocked and reported). These
-run without the app and gate CI.
+**The framework tests itself.** `tests/unit` checks the env loader, health check, factories and the mock guard. These
+tests run without the app and gate CI.
 
 ## Getting started
 
@@ -114,10 +103,9 @@ npm run app:setup
 npm run test:with-app
 ```
 
-`app:setup` leaves an existing `../rolnopol` untouched; pass another folder with `npm run app:setup -- <dir>`
-and point `APP_DIR` at it. To keep Rolnopol running between runs instead, start it yourself
-(`cd ../rolnopol && npm start`, http://localhost:3000) and use `npm test`. `.env.example` lists the
-settings; the defaults already point at localhost:3000.
+To keep Rolnopol running between runs, start it yourself (`cd ../rolnopol && npm start`, http://localhost:3000) and use
+`npm test`. `app:setup` leaves an existing `../rolnopol` untouched; for another folder, use
+`npm run app:setup -- <dir>` and set `APP_DIR` to it.
 
 | Script                            | What it does                                                                   |
 | --------------------------------- | ------------------------------------------------------------------------------ |
@@ -144,19 +132,15 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 ├─ .github/workflows/e2e.yml   CI: quality gate → sharded e2e → merged HTML report
 ├─ .husky/                     git hooks: pre-commit (lint-staged), commit-msg (commitlint)
 ├─ CLAUDE.md                   rules for changing the code (+ src/CLAUDE.md, tests/CLAUDE.md per layer)
-├─ config/
-│  ├─ env.ts                   loadEnv(): defaults < .env < .env.<TEST_ENV> < shell, validated by zod
-│  ├─ health-check.ts          assertEnvironmentReachable(): fail-fast API (+ separate UI) check
-│  └─ global-setup.ts          health check, then a warning if the app would rate-limit the run
+├─ config/                     env loading and validation, health check, global setup
 ├─ src/
 │  ├─ config/routes.ts         every API path and UI route, defined once
-│  ├─ api/                     BaseApiClient (token, envelope, never throws), AuthApi, FieldsApi, StaffApi, models
+│  ├─ api/                     BaseApiClient, AuthApi, FieldsApi, StaffApi, response models
 │  ├─ pages/                   BasePage + Register/Login/Profile/Fields page objects
 │  ├─ auth/session.ts          seedUiSession(): cookie-based UI login
-│  ├─ data/factories/          buildUser(), buildField(), buildStaffMember(): unique, valid, overridable
-│  ├─ data/mocks/              static mock payloads
+│  ├─ data/                    factories (unique, valid, overridable) and static mock payloads
 │  ├─ mocks/                   mockApi() with unmocked-call guard, fields page default mocks
-│  └─ fixtures/                api / ui / mocked fixtures; index.ts merges them into the `test` specs import
+│  └─ fixtures/                api / ui / mocked fixtures, merged into one `test`
 ├─ tests/
 │  ├─ api/                     Tests 1–2
 │  ├─ ui/                      Tests 3–4
@@ -170,9 +154,8 @@ Useful Playwright flags pass through, e.g. `npm run test:api -- --repeat-each=3 
 
 ## Test strategy
 
-**What to test first: risk to the farmer.** Rolnopol is large (about 50 API route groups: animals, staff,
-finance, marketplace, messaging and more). With five scenarios, the suite covers the path every user depends on
-and the core domain object, rather than a little of everything:
+**What to test first: risk to the farmer.** Rolnopol is large (about 50 API route groups). With five scenarios, the
+suite covers the path every user depends on and the core domain object, rather than a little of everything:
 
 - **Account access** (Tests 1 and 3): without registration and login nothing else is reachable.
 - **Fields** (Tests 2, 4 and 5): the central farm resource; staff and animals are assigned to fields.
@@ -187,8 +170,7 @@ and the core domain object, rather than a little of everything:
 | Unit (own) | the framework itself: env loading, factories, mock guard, cleanup           | a broken helper fails here, not as a confusing e2e failure             |
 
 **Negative cases sit next to the happy path**: wrong password, invalid input, missing token, duplicate email. The
-registration cases are a table of the rules in Rolnopol's own validators, not guesses; the field cases showed the
-fields API has no such rules (a pinned defect).
+registration cases follow the rules in Rolnopol's own validators, not guesses.
 
 **Out of scope, deliberately:** the other modules (animals, staff, finance, marketplace, messaging…), cross-browser
 runs (Chromium only, see [Assumptions and limitations](#assumptions-and-limitations)), visual regression,
@@ -204,17 +186,9 @@ accessibility, performance and security testing.
 
 ## Test catalogue
 
-Five business scenarios, run as **24 test cases**. Three of them are **data-driven**: a typed table of cases, and
-one generated test per row, so the report shows each case on its own:
-
-- Test 1: five invalid registrations (bad email, short or missing password, short or HTML displayed name), each
-  breaking one rule of a unique factory user, plus a duplicate email.
-- Test 2: four invalid fields (negative or zero area, empty or blank name), which pin a known defect (below). Its ownership
-  cases use two farmers: one checks that accounts are separate, two pin defects where they are not.
-- Test 5: the `list`, `empty` and `error` states of the fields API, plus a save that fails with HTTP 500, which pins a
-  known defect (below).
-
-The framework's own self-tests (`tests/unit`) are not counted here.
+Five business scenarios, run as **24 test cases** (the framework's own self-tests are not counted). Invalid
+registrations, invalid fields and page states are **data-driven**: a typed table of cases and one generated test per
+row, so the report shows each case on its own.
 
 | #   | Test                                                                                                      | Layer  | Business value                                                                                                       | File                                                            |
 | --- | --------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -230,48 +204,39 @@ Each defect is pinned the same way: the test asserts the **current** behaviour a
 `issue` annotation, which appears in the HTML report. Once the app is fixed, the assertion fails, which is the signal
 to change it to the correct expectation.
 
-**1. The fields page hides a load error (found by Test 5).** On a failed load (HTTP 500), the fields page shows **"No fields found."** instead of an error.
-`StaffFieldsMainPage.init()` calls `_renderFieldsPage()` after `_loadFields()` (Rolnopol v1.128.0,
-`public/js/pages/staff-fields-main.js:43`), which overwrites the error message, so a farmer is told they have
-no fields when the data couldn't be loaded. The `error` case pins the empty state with no error message; once
-fixed, it should expect `loadError` visible.
+Line numbers refer to Rolnopol v1.128.0.
 
-**2. The fields API accepts invalid fields (found by Test 2).** `POST /api/v1/fields` stores the request body as
-sent, with no validation (Rolnopol v1.128.0, `services/resource.service.js:175`), so a negative or zero area and an
-empty or blank name are all saved with 201. The four input-validation cases pin that 201; once fixed, they should
-expect 400 with the app's validation message. `PUT` skips validation in the same way.
+**1. The fields page hides a load error (Test 5).** When loading fails (HTTP 500), the page shows "No fields found.",
+so a farmer is told they have no fields. `init()` renders the list after the failed load and overwrites the error
+message (`public/js/pages/staff-fields-main.js:43`). Expected: the load error is visible.
 
-**3. Deleting someone else's field wipes its staff assignments (found by Test 2).** The field itself survives, but
-`delete()` then calls `cascadeDelete()`, which removes every assignment of that field id without checking the owner
-(Rolnopol v1.128.0, `services/resource.service.js`). The API answers 200. Once fixed, the owner's assignment should
-still be there.
+**2. The fields API accepts invalid fields (Test 2).** `POST /api/v1/fields` stores the body without validation
+(`services/resource.service.js:175`), so a negative or zero area and an empty or blank name are saved with 201. `PUT`
+skips validation too. Expected: 400 with a validation message.
 
-**4. A farmer can add a field to someone else's account (found by Test 2).** `create()` in the same file lets `userId`
-from the request body overwrite the logged-in user's id, so the new field appears in the other farmer's list. `update()`
-merges the body in the same way, so a `PUT` can move a field to another account. Once fixed, the field should not
-appear there.
+**3. Deleting someone else's field wipes its staff assignments (Test 2).** The field survives, but `cascadeDelete()` in
+`services/resource.service.js` removes its assignments without checking the owner, and the API answers 200. Expected:
+the owner's assignment is still there.
 
-**5. An error while saving a field stays hidden (found by Test 5).** When `POST /api/v1/fields` fails, the form stays
-open and shows no message. The page has two elements with the id `fieldMessage` (Rolnopol v1.128.0,
-`public/staff-fields-main.html:594` and `:677`), and the script writes to the first one, which is behind the open form.
-Once fixed, the message should appear in the form.
+**4. A farmer can add a field to someone else's account (Test 2).** `create()` in the same file lets `userId` from the
+request body overwrite the logged-in user's id. `update()` merges the body in the same way, so a `PUT` can move a field
+to another account. Expected: the field does not appear in the other farmer's list.
+
+**5. An error while saving a field stays hidden (Test 5).** When the save fails, the form stays open and shows no
+message. Two elements share the id `fieldMessage` (`public/staff-fields-main.html:594` and `:677`), and the script
+writes to the one behind the form. Expected: the message appears in the form.
 
 Why not `test.fail()`? It would turn _any_ failure into an expected one, including a page that didn't load
 or the unmocked-call guard firing, so the case would stop guarding anything.
 
 ## Environments
 
-The environment is chosen with `TEST_ENV` (`local` by default; `ci` and `staging` are also allowed). Values
-are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell environment** and validated before any test runs.
+`TEST_ENV` picks the environment: `local` (default), `ci` or `staging`. **`staging` is only an example** of how another
+environment plugs in: this project has no staging server, and no `.env.staging` is committed.
 
-- `TEST_ENV` itself must come from the shell: a `TEST_ENV=` line inside `.env` is ignored, and the run still
-  loads `.env.local`.
-- Any environment other than `local` must set `BASE_URL` in its own `.env.<TEST_ENV>` or in the shell. The default
-  and `.env` point at the local app, so without this a missing `.env.staging` would quietly test localhost; the
-  run stops instead with `Invalid test env "staging": BASE_URL must be set in .env.staging or the shell`. Like any
-  invalid env, this stops unit runs too (`TEST_ENV=staging npm run test:unit`), although they need no app.
-- `.env` is read by **every** run, unit tests included, so an invalid value there (e.g. `BASE_URL` without
-  `http://`) stops even `npm run test:unit` with "Invalid test env".
+Values are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell** and validated before any test runs, unit tests
+included. Set `TEST_ENV` itself in the shell; a line in `.env` is ignored. Any environment other than `local` must set
+its own `BASE_URL`, so a missing env file stops the run instead of quietly testing localhost.
 
 | Variable          | Default                      | Meaning                                                           |
 | ----------------- | ---------------------------- | ----------------------------------------------------------------- |
@@ -282,9 +247,9 @@ are merged as **defaults < `.env` < `.env.<TEST_ENV>` < shell environment** and 
 | `WORKERS`         | Playwright default (2 on CI) | Worker count                                                      |
 | `SYNTHETIC_TOKEN` | `rolnopol-playwright-tests`  | Lifts Rolnopol's API rate limit; must match the app's own setting |
 
-`.env.example` and `.env.ci` are committed; `.env`, `.env.local` (and `.env.*.local`) are gitignored, so secrets never
-land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/env.ts`, create
-`.env.<name>`, and run with `TEST_ENV=<name>` (e.g. `npx cross-env TEST_ENV=staging npm test`).
+Only `.env.example` and `.env.ci` are committed; other env files are gitignored, so secrets never land in git.
+**Adding an environment:** add its name to `ENV_NAMES` in `config/env.ts`, create `.env.<name>`, and run with
+`npx cross-env TEST_ENV=<name> npm test`.
 
 ## Reporting
 
@@ -309,48 +274,31 @@ land in git. **Adding an environment:** add its name to `ENV_NAMES` in `config/e
 
 ## AI-assisted development
 
-The framework was built with an AI coding assistant (Claude Code), under the same rules a human contributor
-would follow. Those rules are committed, so the assistant reads them at the start of every session:
+The framework was built with an AI coding assistant (Claude Code), under the same rules a human contributor would
+follow. Those rules are committed:
 
-- **`CLAUDE.md`** (with **`src/CLAUDE.md`** and **`tests/CLAUDE.md`** for each layer) holds the engineering
-  rules: layer boundaries, TDD, checking app behaviour against the Rolnopol source before asserting it, how
-  known app defects are pinned, commit and PR conventions. They read just as well as a contributor guide.
+- **`CLAUDE.md`** (plus `src/CLAUDE.md` and `tests/CLAUDE.md`) holds the engineering rules: layer boundaries, TDD,
+  checking app behaviour against the Rolnopol source, pinning defects, commit and PR conventions.
 - **`.claude/skills/`** holds step-by-step procedures for adding coverage (`add-api-test`, `add-ui-test`,
-  `add-mocked-test`) and a pre-merge review (`review-changes`). The review requires evidence for each claim: it
-  runs the quality gate, the affected projects with repeats, and a scan for rule breaks in the added lines.
-  Its scripts have a self-test, and the skill has eval cases (`evals/`): deliberately flawed or clean specs it
-  must flag or pass. These specs are excluded from lint, typecheck and Prettier.
+  `add-mocked-test`) and a pre-merge review that requires evidence for each claim (`review-changes`).
 
-The assistant prepared every change on a branch with a pull request; each one was reviewed and merged by hand,
-and CI gates the result. The assistant is a tool here: the design decisions are explained in
-[Architecture decisions](#architecture-decisions) and the code needs no AI to run or maintain.
+The assistant prepared every change on a branch with a pull request; each one was reviewed and merged by hand, and CI
+gates the result. The code needs no AI to run or maintain.
 
 ## Assumptions and limitations
 
-- **Rolnopol keeps data in JSON files** under its `data/` directory, so data accumulates across local runs.
-  The suite is built for this (unique data, cleanup, assertions on own entities); CI always starts from a
-  fresh checkout.
-- **Rate limiting:** Rolnopol allows 100 API requests per 30 s per IP (login and registration have their own
-  limit of 1000). It exempts requests that carry its `SYNTHETIC_TOKEN` in an `X-Synthetic-Token` header, so the
-  API clients send one. `app:setup` and `test:with-app` configure the token; for a Rolnopol set up any other way,
-  add `SYNTHETIC_TOKEN=rolnopol-playwright-tests` to its `.env` and restart it. Until then the run prints a
-  warning, and runs close together can get HTTP 429. Requests made by the browser don't carry the token, so
-  long `--repeat-each` loops of UI tests still hit the limit. For those, run an unthrottled copy of Rolnopol as
-  described in the `add-ui-test` skill (`.claude/skills/add-ui-test/SKILL.md`, "Prove it is stable").
-- **Windows line endings:** `.gitattributes` forces LF, which Prettier requires. A Windows clone made before
-  `.gitattributes` was added still has CRLF files and fails `format:check`; check them out again with
-  `git rm --cached -r . && git reset --hard` (this discards uncommitted changes), or clone again.
-- **Fields page selectors use ids**, because the page has no `data-testid` attributes. They are kept in
-  `FieldsPage` only. `FieldsPage.goto()` waits for the page's whole init sequence (signalled by the animals
-  list), since the page re-renders the field list during loading.
-- **Fields are deleted before their user.** Tests 2 and 4 don't delete their fields themselves: the
-  `registeredUser` teardown deletes every field the user owns and checks none is left, then deletes the user.
-  Rolnopol's own cascade on user delete is not enough: under parallel load about 1 field in 50 outlived its
-  owner, and the next user given the same id (Rolnopol reuses ids) inherited it. Overlapping deletes can overwrite each
-  other, because `JSONDatabase.update()` reads the data, awaits, and only then writes it back. That is also why assertions
-  only target uniquely named entities (`QA-Field-*`, `qa-<timestamp>-<random>@test.local`), never the length
-  of a user's list.
-- **Chromium only** by default. To add Firefox/WebKit, add projects in `playwright.config.ts`, e.g.
-  `{ name: 'ui-firefox', testDir: './tests/ui', use: { ...devices['Desktop Firefox'] } }`, and install the
-  browser with `npx playwright install firefox`.
-- The suite was written against **Rolnopol v1.128.0** (`224c68d`).
+- **Rolnopol keeps data in JSON files**, so data accumulates across local runs. The suite is built for this (unique
+  data, cleanup, assertions on own entities); CI always starts from a fresh checkout.
+- **Rate limiting:** Rolnopol allows 100 API requests per 30 s per IP, and exempts requests that carry its
+  `SYNTHETIC_TOKEN`, so the API clients send one. `app:setup` and `test:with-app` configure it; for a Rolnopol set up
+  any other way, add `SYNTHETIC_TOKEN=rolnopol-playwright-tests` to its `.env` and restart it. Without it the run
+  prints a warning, and runs close together can get HTTP 429. Browser requests don't carry the token, so long
+  `--repeat-each` loops of UI tests can still hit the limit.
+- **Fields are deleted before their user.** Rolnopol's own cascade can miss fields under parallel load, because
+  overlapping writes to its JSON files overwrite each other. It also reuses user ids, so a new user could inherit a
+  leftover field.
+- **Windows:** `.gitattributes` forces LF line endings, which Prettier requires. If `format:check` fails on an old
+  clone, clone again.
+- **Chromium only** for now; other browsers need a project in `playwright.config.ts` and
+  `npx playwright install <browser>`.
+- The suite was written against **Rolnopol v1.128.0** (`224c68d`), the commit CI pins.

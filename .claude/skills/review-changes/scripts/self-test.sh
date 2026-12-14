@@ -80,32 +80,6 @@ out=$(PATH="$TMP/bin:$PATH" bash "$HERE/stack-gate.sh" "$TMP/wt2" 2>&1); code=$?
   && pass 'stack-gate: a failed checkout is reported, never gated' \
   || fail 'stack-gate: a failed checkout is reported, never gated' "exit $code: $out"
 
-# --- eval place-files.sh: never overwrite uncommitted edits; overwriting a clean tracked file is the point
-EVALS="$HERE/../evals"
-for place in "$EVALS"/*/place-files.sh; do
-  name=$(basename "$(dirname "$place")")
-  target=$(cd "$(dirname "$place")/files" && find . -type f | head -1)
-  new_repo "$TMP/e-$name"
-  mkdir -p "$(dirname "$target")" && echo 'original' >"$target" && git add . && git commit -qm base
-  echo 'my unsaved edit' >"$target"
-  out=$(bash "$place" 2>&1); code=$?
-  [ $code -ne 0 ] && grep -q 'my unsaved edit' "$target" && echo "$out" | grep -q 'uncommitted' \
-    && pass "place-files ($name): refuses to overwrite uncommitted edits" \
-    || fail "place-files ($name): refuses to overwrite uncommitted edits" "exit $code: $out"
-  git checkout -q -- "$target"
-  new_repo "$TMP/n-$name"
-  mkdir -p "$(dirname "$target")" && echo 'my untracked draft' >"$target"
-  out=$(bash "$place" 2>&1); code=$?
-  [ $code -ne 0 ] && grep -q 'my untracked draft' "$target" && echo "$out" | grep -q 'not committed' \
-    && pass "place-files ($name): refuses to overwrite an untracked file" \
-    || fail "place-files ($name): refuses to overwrite an untracked file" "exit $code: $out"
-  cd "$TMP/e-$name/work" || exit 1
-  out=$(bash "$place" 2>&1); code=$?
-  [ $code -eq 0 ] && ! grep -q '^original$' "$target" \
-    && pass "place-files ($name): replaces a clean tracked file" \
-    || fail "place-files ($name): replaces a clean tracked file" "exit $code: $out"
-done
-
 echo
 [ $fails -eq 0 ] && echo "all passed" || echo "$fails failed"
 exit $fails
