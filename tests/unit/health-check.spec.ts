@@ -150,8 +150,14 @@ test.describe('warnWhenRateLimited', () => {
     expect(warnings.join(), 'the token stays out of the logs').not.toContain('secret');
   });
 
-  test('explains the fix when Rolnopol ignores the header', async () => {
+  test('names the feature flag when Rolnopol ignores the header', async () => {
     const { warnings } = await probe({});
-    expect(warnings).toHaveLength(1);
+    expect(warnings.join()).toMatch(/100 API requests per 30 s.*syntheticMonitoringEnabled/s);
+  });
+
+  test('warns instead of stopping the run when the probe fails', async () => {
+    const warnings: string[] = [];
+    await warnWhenRateLimited('http://127.0.0.1:1', 'secret', (message) => warnings.push(message));
+    expect(warnings.join()).toMatch(/Could not check the rate limit of http:\/\/127\.0\.0\.1:1 \(.+\)/);
   });
 });

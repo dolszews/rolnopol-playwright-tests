@@ -45,15 +45,29 @@ export async function warnWhenRateLimited(
   syntheticToken: string,
   warn: (message: string) => void = console.warn,
 ): Promise<void> {
-  const { headers } = await fetch(join(apiBaseUrl, API_ROUTES.health), {
-    headers: { [SYNTHETIC_TOKEN_HEADER]: syntheticToken },
-    signal: AbortSignal.timeout(5_000),
-  });
-  if (headers.get('X-Synthetic-Verified') === 'true') return;
+  let verified: string | null;
+  try {
+    const { headers } = await fetch(join(apiBaseUrl, API_ROUTES.health), {
+      headers: { [SYNTHETIC_TOKEN_HEADER]: syntheticToken },
+      signal: AbortSignal.timeout(5_000),
+    });
+    verified = headers.get('X-Synthetic-Verified');
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    warn(`Could not check the rate limit of ${apiBaseUrl} (${reason})`);
+    return;
+  }
+  if (verified === 'true') return;
+
+  // Rolnopol answers "false" to a wrong token, and sends no such header while the feature flag is off.
+  const fix =
+    verified === null
+      ? 'turn on its syntheticMonitoringEnabled feature flag'
+      : "set the same SYNTHETIC_TOKEN in Rolnopol's .env (default value: see .env.example) and restart it";
   warn(
     `Rolnopol at ${apiBaseUrl} does not accept the SYNTHETIC_TOKEN of this run, so its limit of 100 API requests ` +
       'per 30 s applies: runs close together can fail with HTTP 429 and leave test users behind. ' +
-      "To lift it, set the same SYNTHETIC_TOKEN in Rolnopol's .env (default value: see .env.example) and restart it.",
+      `To lift it, ${fix}.`,
   );
 }
 
